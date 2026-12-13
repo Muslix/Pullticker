@@ -106,6 +106,13 @@ Automatic MEW foil decisions for English 151 cards require local calibration. Pr
 
 The template stays in `data/calibration/mew.npy`. Burning Shadows uses a separate reflection check. Glare and occlusion may affect foil and centering results. Pullticker does not assign PSA grades.
 
+## Known limitations
+
+- **Windows:** The folder path must not contain accents or other special characters, otherwise the server does not start.
+- **OBS:** Always pass `--crop`, for example `--crop opening`. The default `full` recognizes hardly any cards in 16:9.
+- **Reprints:** With the full catalogue, cards whose artwork appears in several sets are sometimes not counted. You can add them by hand.
+- **Language:** The app interface is in German only.
+
 ## Extensions and tests
 
 Run `.\setup.cmd --full` or `./setup.sh --full` to build an expanded German and English index with many thousands of images. Allow substantial time and storage.

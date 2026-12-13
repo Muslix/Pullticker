@@ -106,6 +106,12 @@ Für englische 151-Karten ist die automatische MEW-Folienentscheidung ohne eigen
 
 Die Vorlage bleibt in `data/calibration/mew.npy`. Burning Shadows nutzt separat diagonale Farbreflexe. Centering und Folienmessung können sich bei verdeckten Rändern oder Reflexen irren. Pullticker vergibt keine PSA-Note.
 
+## Bekannte Einschränkungen
+
+- **Windows:** Der Ordnerpfad darf keine Umlaute oder Sonderzeichen enthalten, sonst startet der Server nicht.
+- **OBS:** `--crop` immer angeben, z. B. `--crop opening`. Die Voreinstellung `full` erkennt bei 16:9 kaum Karten.
+- **Nachdrucke:** Im vollen Katalog werden Karten, deren Motiv in mehreren Sets vorkommt, manchmal nicht gezählt. Sie lassen sich von Hand nachtragen.
+
 ## Erweiterung und Tests
 
 Mit `.\setup.cmd --full` oder `./setup.sh --full` erweiterst du den Index auf verfügbare deutsche und englische Sets. Für die vielen tausend Bilder ausreichend Speicherplatz und Zeit einplanen.
