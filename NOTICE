@@ -1,0 +1,53 @@
+Pullticker
+Copyright (C) 2026 Muslix <https://github.com/Muslix>
+
+Pullticker is offered under the GNU Affero General Public License, version 3
+only, as reproduced without modification in LICENSE. It is provided without
+warranty to the extent permitted by law.
+
+Preservation of attribution under section 7(b)
+
+For material licensed by Muslix, preserve the attribution "Pullticker by
+Muslix — https://github.com/Muslix" in that material or in the Appropriate
+Legal Notices displayed by works containing it. An equivalent translation
+or a clickable author name linking to the same address is sufficient.
+Keep this notice with the corresponding source. This term applies only
+within the scope permitted by section 7(b). It does not impose a separate
+advertising requirement on video output. The default overlay identifies
+Pullticker and links to the application's About section.
+
+Additional permission under section 7 for NVIDIA libraries
+
+For the parts of Pullticker whose copyright holders grant this permission,
+you may link or combine those parts, directly or through Python bindings,
+with NVIDIA's CUDA driver, CUDA runtime, CUDA Toolkit libraries and CV-CUDA
+libraries, and convey the resulting work, provided that you comply with the
+GNU AGPL version 3 for the covered code and with the applicable terms for
+each independent library. This permission does not require the source code
+of those independent NVIDIA libraries to be included in the Corresponding
+Source solely because of that combination. It does not grant any rights to
+redistribute NVIDIA software. Include all covered bindings, build scripts
+and modifications in the Corresponding Source as required by the license.
+Section 7 governs removal of this additional permission.
+
+Source availability
+
+The local About section links to /source.zip. If you modify the program and
+let users interact with it remotely over a network, offer those users the
+Corresponding Source of your running version as required by section 13.
+Update SOURCE_FILES when adding or changing files needed to build or run it.
+
+Third-party material
+
+Pullticker is independent and is not affiliated with or endorsed by
+Nintendo, The Pokémon Company, Game Freak, Creatures, PSA or any data provider.
+Respective owners retain their rights in names, trademarks, card designs,
+images, recordings, prices and datasets. No license to such third-party
+material is granted by this project. Downloaded data and media are excluded
+from the source release. Check the provider terms for your intended use,
+including public displays and retention. Keep all required provider credits.
+Prices by PokeInvest — https://www.pokeinvest.io/
+Card data and image references — https://tcgdex.dev/
+Market guide — https://www.cardmarket.com/
+Optional data — https://www.pkmnprices.com/ and https://poketrace.com/
+Dependencies are installed separately and retain their own licenses.

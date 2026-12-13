@@ -1,0 +1,39 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission. -->
+<title>Pullticker · Setkatalog</title>
+<style>
+*{box-sizing:border-box}body{max-width:1160px;margin:auto;padding:4vw 20px;font:16px/1.5 system-ui;background:#101921;color:#eaf1f6}h1{font-size:clamp(28px,5vw,46px);margin:10px 0}p,small{color:#b2c4d2}a,b{color:#6bedd0}a{margin-right:20px}input,select{font:inherit;background:#20313f;border:1px solid #485d6d;color:inherit;padding:9px;border-radius:7px;max-width:100%}section{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 12px}#count{margin-left:auto}div{overflow:auto;max-height:62vh;border-radius:10px}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:12px;border-bottom:1px solid #304351;min-width:105px}th{position:sticky;top:0;background:#274151}tbody tr:nth-child(odd){background:#172632}tbody tr:hover{background:#203746}em{color:#faca83;font-style:normal}small{display:block}
+</style>
+<b>PULLTICKER &nbsp; / &nbsp; DE + EN</b>
+<h1>Setkatalog</h1>
+<p>__TOTAL__ Set-IDs · __CARDS__ Karteneinträge · Stand __DAY__ · TCGdex ohne Pocket, inklusive Promos und Sonderprodukten</p>
+<a href="/sets.xlsx">Excel mit Datenbedarf</a><a href="/sets.csv">Sets als CSV</a><a href="/cards.csv">Alle Karten als CSV</a><a href="/hits.csv">Hitpreise und Belege</a>
+<section><input type="search" id="query" aria-label="Suche" placeholder="Setname oder ID"><select id="series" aria-label="Serie"><option value="">Alle Serien</option></select>
+<select id="coverage" aria-label="Abdeckung"><option value="">Alle Sets</option><option value="de">DE mit Bildlücken</option><option value="en">EN mit Bildlücken</option><option value="both">Beide vollständig verlinkt</option><option value="active">Im Suchindex</option></select><b id="count"></b></section>
+<p>Bildlinks / erfasste Karten je Sprache. Orange markiert Lücken. Ein Link allein bestätigt weder Bildqualität noch Erkennbarkeit. Die Namen führen zum jeweiligen Datensatz.</p>
+<div><table><thead><tr><th>ID</th><th>Deutsch</th><th>DE Bilder</th><th>Englisch</th><th>EN Bilder</th><th>Serie</th></tr></thead><tbody></tbody></table></div>
+<script>
+const data=__ROWS__, q=document.querySelector('#query'),series=document.querySelector('#series'),filter=document.querySelector('#coverage'),body=document.querySelector('tbody')
+for(const s of new Set(data.map(r=>r[1])))series.add(new Option(s,s))
+function draw(){
+ body.replaceChildren()
+ for(const r of data){
+  if(series.value&&r[1]!==series.value||!r.slice(0,4).join(' ').toLowerCase().includes(q.value.toLowerCase().trim()))continue
+  if(filter.value&&!({active:r[14],de:r[7],en:r[12],both:[8,13].every(i=>r[i]==='Vollständig verlinkt')})[filter.value])continue
+  const tr=body.insertRow()
+  function add(td,tag,text){const el=document.createElement(tag);el.textContent=text;td.append(el);return el}
+  add(tr.insertCell(),'b',r[0])
+  for(const [name,url,i] of [[2,16,5],[3,15,10]]){
+   const td=tr.insertCell()
+   if(r[url])add(td,'a',r[name]).href=r[url];else td.textContent='Kein Seteintrag'
+   const photos=tr.insertCell(),ok=r[i+3]==='Vollständig verlinkt'
+   add(photos,ok?'b':'em',r[i+1]+' / '+r[i])
+   if(!ok&&r[i-1]!==''&&r[i-1]!==r[i])add(photos,'small','Soll '+r[i-1])
+  }
+  const last=tr.insertCell();last.textContent=r[1];if(r[14])add(last,'b',' · Index '+r[14])
+ }
+ document.querySelector('#count').textContent=body.rows.length+' Sets'
+}
+document.addEventListener('input',draw);draw()
+</script></html>

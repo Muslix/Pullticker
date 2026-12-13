@@ -1,0 +1,25 @@
+{
+  "sv03.5-en": {
+    "name": "Pokémon 151 · EN",
+    "products": {
+      "Booster Bundle Display": 60,
+      "Booster Bundle": 6,
+      "Einzelbooster": 1,
+      "Elite Trainer Box": 9,
+      "Pokémon Center Elite Trainer Box": 11,
+      "Ultra-Premium Collection": 16,
+      "Mini Tin": 2,
+      "Poster Collection": 3,
+      "Binder Collection": 4,
+      "Alakazam ex Collection": 4,
+      "Zapdos ex Collection": 4
+    }
+  },
+  "sm3-en": {
+    "name": "Burning Shadows · EN",
+    "products": {
+      "Booster Display": 36,
+      "Einzelbooster": 1
+    }
+  }
+}

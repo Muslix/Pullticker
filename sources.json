@@ -1,0 +1,5 @@
+{
+  "opening": {"x":0.08, "y":0, "width":0.58, "height":1},
+  "burning": {"x":0.152, "y":0, "width":0.58, "height":1},
+  "full": {"x":0, "y":0, "width":1, "height":1}
+}

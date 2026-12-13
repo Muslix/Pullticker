@@ -1,0 +1,9 @@
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+requests==2.34.2
+urllib3==2.8.0
+faiss-cpu==1.16.1
+websockets==17.4

@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const run = require('node:crypto').randomUUID()
+const base = 'http://127.0.0.1:' + (process.env.PULLTICKER_PORT || 8767)
+;(async () => {
+  const browser = await chromium.launch({
+    channel: 'chrome',
+    headless: true,
+    args: ['--autoplay-policy=no-user-gesture-required'],
+  })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } })
+    const errors = []
+    page.on('pageerror', (err) => {
+      errors.push(err.message)
+      console.error(err.message)
+    })
+    page.on('console', (m) => {
+      if (m.type() === 'error') console.log(m.text())
+    })
+    await page.addInitScript((name) => {
+      localStorage.setItem(
+        'pullticker.' + name + '.v1',
+        JSON.stringify({ events: [{ id: 'missing', t: 0 }], manual: [] }),
+      )
+    }, run)
+    await page.goto(base + '/?burning&player=' + run, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => dataReady && !!roi && !!document.querySelector('#addCard').value)
+    assert.match(await page.textContent('#missing'), /1 gespeicherte/)
+    await page.fill('#cost', '32.50')
+    await page.click('#save')
+    await page.waitForFunction(() => serverBalance.spent === 3250)
+    await page.click('#add')
+    await page.waitForFunction(() => serverBalance.count === 1)
+    await page.getByText('+1', { exact: true }).click()
+    await page.waitForFunction(() => serverBalance.count === 2)
+    await page.getByText('Entfernen', { exact: true }).first().click()
+    await page.waitForFunction(() => serverBalance.count === 1)
+    const overlayURL = await page.locator('#overlayLink').evaluate((el) => el.href)
+    const overlay = await browser.newPage()
+    await overlay.goto(overlayURL)
+    await overlay.waitForFunction(() =>
+      document.querySelector('#counts').textContent.includes('1 Karte'),
+    )
+    await overlay.waitForFunction(() => document.querySelector('section').hidden)
+    assert.ok(await overlay.locator('aside').isVisible())
+    assert.match(await overlay.textContent('#counts'), /1 Karte/)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => dataReady && serverBalance.count === 1)
+    assert.equal(await page.locator('#overlayLink').evaluate((el) => el.href), overlayURL)
+    assert.equal(await page.evaluate(() => Number($('cost').value)), 32.5)
+    assert.match(await page.textContent('#missing'), /1 gespeicherte/)
+    await page.goto(base + '/?obs&player=obs-' + run, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => dataReady)
+    await page.click('#add')
+    await page.waitForFunction(() => serverBalance.count === 1)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => dataReady && serverBalance.count === 1)
+    assert.ok(await page.evaluate(() => db.manual[0].t > 1e9))
+    await overlay.goto(base + '/overlay?demo=1')
+    assert.match(await overlay.textContent('#name'), /Polarlicht/)
+    assert.match(await overlay.textContent('#credit'), /Pullticker/)
+    for (const path of ['/source.zip', '/LICENSE', '/NOTICE']) {
+      const response = await page.request.get(base + path)
+      assert.equal(response.status(), 200)
+    }
+    await page
+      .context()
+      .route('https://www.youtube-nocookie.com/**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>Test</title>' }),
+      )
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', {
+        value: async (options) => {
+          window.testOptions = options
+          const canvas = document.createElement('canvas')
+          canvas.width = 742
+          canvas.height = 720
+          const stream = canvas.captureStream(10)
+          const track = stream.getVideoTracks()[0]
+          window.testTrack = track
+          track.getSettings = () => ({ displaySurface: window.fakeSurface || 'monitor' })
+          const ctx = canvas.getContext('2d')
+          let n = 0
+          const timer = setInterval(() => {
+            ctx.fillStyle = n++ % 2 ? '#113344' : '#334455'
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+          }, 80)
+          track.addEventListener('ended', () => clearInterval(timer))
+          return stream
+        },
+      })
+    })
+    await page.goto(base + '/?links&player=link-' + run, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => dataReady && !!roi)
+    await page.fill('#videoLink', 'https://invalid.example/watch')
+    await page.click('#openVideo')
+    assert.match(await page.textContent('#shareHint'), /Unterstützt/)
+    await page.fill('#videoLink', 'https://youtu.be/abCD123_4-5?t=65')
+    const popup = page.context().waitForEvent('page')
+    await page.click('#openVideo')
+    const tab = await popup
+    await tab.waitForFunction(() => document.querySelector('iframe')?.src.includes('start=65'))
+    assert.equal(new URL(tab.url()).hash, '')
+    assert.equal(await page.evaluate(() => v.srcObject), null)
+    await tab.close()
+    await page.click('#shareTab')
+    await page.waitForFunction(() => $('shareHint').textContent.includes('einzelne Browsertabs'))
+    assert.equal(await page.evaluate(() => window.testTrack.readyState), 'ended')
+    await page.evaluate(() => (window.fakeSurface = 'browser'))
+    await page.click('#shareTab')
+    await page.waitForFunction(() => frameCount >= 2, null, { timeout: 6000 })
+    assert.equal(await page.evaluate(() => window.testOptions.audio), false)
+    await page.click('#stopShare')
+    assert.equal(await page.evaluate(() => window.testTrack.readyState), 'ended')
+    assert.equal(await page.evaluate(() => v.srcObject), null)
+    assert.equal(await page.textContent('#error'), '')
+    assert.deepEqual(errors, [])
+    console.log('Player, Overlay, Persistenz und Kartenprüfung OK')
+  } finally {
+    await browser.close()
+  }
+})().catch((err) => {
+  console.error(err)
+  process.exitCode = 1
+})

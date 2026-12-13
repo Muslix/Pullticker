@@ -1,0 +1,2 @@
+cvcuda-cu12==0.19.0
+cupy-cuda12x==14.2.0

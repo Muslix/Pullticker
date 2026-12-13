@@ -1,0 +1,1105 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission. -->
+<html lang="de">
+  <meta charset="utf-8" /><link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pullticker · Kartenanalyse</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1510px;
+      background: #0d1016;
+      color: #f4f6fb;
+      padding: 0 4vw 36px;
+      font: 15px system-ui;
+    }
+    header,
+    section,
+    .row,
+    nav,
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      height: 80px;
+      border-bottom: 1px solid #29303a;
+      margin-bottom: 32px;
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: -0.7px;
+    }
+    b,
+    em {
+      color: #7df2bf;
+      font-style: normal;
+    }
+    small,
+    label {
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #a6afc0;
+    }
+    header i {
+      background: #7df2bf;
+      width: 22px;
+      height: 26px;
+      transform: skew(-14deg);
+      border-radius: 4px;
+      box-shadow: -5px 4px #376152;
+    }
+    header small,
+    .right {
+      margin-left: auto;
+    }
+    h1 {
+      font-size: clamp(23px, 3vw, 34px);
+      letter-spacing: -1px;
+      margin: 6px 0 24px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      gap: 20px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #about {
+      border-top: 1px solid #29303a;
+      margin-top: 2rem;
+      color: #bbc4d0;
+    }
+    #recording {
+      width: auto;
+      max-width: 100%;
+    }
+    body.obs .stage {
+      min-height: 180px;
+      background: #111720;
+    }
+    body.obs #cropFields > :not(#overlayLink) {
+      display: none;
+    }
+    .stage {
+      position: relative;
+      background: black;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+    }
+    aside,
+    .stats,
+    #trail {
+      background: #171c25;
+      border: 1px solid #2a3241;
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .stats {
+      margin-top: 12px;
+      font-size: 13px;
+      padding: 13px 16px;
+      flex-wrap: wrap;
+      color: #bbc4d0;
+    }
+    nav {
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+    button,
+    select {
+      cursor: pointer;
+      background: #202632;
+      color: white;
+      border: 1px solid #374050;
+      border-radius: 9px;
+      padding: 10px;
+      font: inherit;
+      font-size: 13px;
+    }
+    button:hover,
+    select:hover {
+      border-color: #7df2bf;
+    }
+    #pop {
+      position: absolute;
+      top: 5%;
+      right: 3%;
+      background: #101820ef;
+      border: 1px solid #80f5c5;
+      box-shadow: 0 8px 26px #0006;
+      padding: 12px;
+      border-radius: 12px;
+      pointer-events: none;
+      max-width: 53%;
+      font-size: clamp(12px, 1.3vw, 19px);
+    }
+    #pop.hit {
+      background: #271e10ef;
+      border-color: #ffc964;
+      color: #ffda8b;
+    }
+    #stage:fullscreen video {
+      height: 100%;
+      object-fit: contain;
+    }
+    #pop span {
+      display: block;
+      font-size: 0.73em;
+      margin-top: 3px;
+    }
+    #pop b {
+      display: block;
+      font-size: 1.45em;
+    }
+    #hero {
+      text-align: center;
+      min-height: 196px;
+      display: grid;
+      place-items: center;
+      margin: 15px auto;
+    }
+    #hero img {
+      width: 142px;
+      box-shadow: 0 9px 22px #0006;
+      border-radius: 8px;
+    }
+    #hero p {
+      line-height: 1.7;
+      color: #9daabe;
+    }
+    .row {
+      justify-content: space-between;
+      margin: 9px 0;
+    }
+    .row span {
+      color: #adb8c8;
+      font-size: 13px;
+    }
+    h2 {
+      font-size: 22px;
+      margin: 4px 0;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #323948;
+      margin: 16px 0;
+    }
+    a {
+      color: #96c5ef;
+    }
+    footer,
+    p {
+      color: #9ba9bb;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    #trail {
+      display: flex;
+      gap: 12px;
+      overflow: auto;
+      min-height: 116px;
+      margin: 12px 0;
+    }
+    #trail div {
+      min-width: 76px;
+      text-align: center;
+      font-size: 12px;
+    }
+    #trail img {
+      width: 62px;
+      display: block;
+      margin: auto auto 6px;
+      border-radius: 4px;
+    }
+    #trail div:first-child {
+      color: #7df2bf;
+    }
+    #state {
+      color: #7df2bf;
+    }
+    #state:before {
+      content: '●  ';
+    }
+    #details {
+      font-size: 14px;
+    }
+    #details b {
+      font-size: 21px;
+    }
+    #empty {
+      margin: auto;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      aside {
+        order: 2;
+      }
+      header {
+        height: 58px;
+        margin-bottom: 16px;
+      }
+      #hero {
+        float: left;
+        min-height: 0;
+        margin-right: 15px;
+      }
+      #hero img {
+        width: 90px;
+      }
+      #pop {
+        padding: 7px;
+      }
+      .stats {
+        gap: 7px;
+      }
+    }
+
+    #settings,
+    .bar,
+    #ledger article {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #settings {
+      padding: 16px;
+      background: #171c25;
+      border: 1px solid #343d4c;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    #settings label {
+      display: grid;
+      gap: 6px;
+      letter-spacing: 0.6px;
+    }
+    input {
+      width: 105px;
+      border: 1px solid #374050;
+      background: #10141c;
+      border-radius: 8px;
+      color: white;
+      font: 15px system-ui;
+      padding: 9px;
+    }
+    #settings input[type='checkbox'] {
+      width: auto;
+      accent-color: #7df2bf;
+    }
+    #settings .check {
+      display: flex;
+      align-items: center;
+    }
+    .bar {
+      margin: 12px 0;
+    }
+    #balance {
+      position: absolute;
+      top: 3%;
+      left: 2%;
+      border-radius: 8px;
+      background: #0c111bef;
+      padding: 9px 12px;
+      font-size: clamp(10px, 1vw, 15px);
+      pointer-events: none;
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+    #balance strong {
+      font-size: 1.35em;
+      display: block;
+    }
+    .loss {
+      color: #ff9797;
+    }
+    .gain {
+      color: #7df2bf;
+    }
+    #ledger {
+      max-height: 390px;
+      overflow: auto;
+    }
+    #ledger article {
+      padding: 8px 0;
+      border-bottom: 1px solid #303743;
+      font-size: 14px;
+    }
+    #ledger img {
+      width: 33px;
+      border-radius: 3px;
+    }
+    #ledger select,
+    #addCard {
+      max-width: 100%;
+    }
+    #ledger small {
+      display: block;
+      letter-spacing: 0.2px;
+    }
+    #trail button {
+      min-width: 80px;
+      padding: 5px;
+    }
+    #trail img {
+      margin-bottom: 3px;
+    }
+    #notice {
+      color: #ffc980;
+      font-size: 13px;
+    }
+    #setupTotal {
+      margin-left: auto;
+      text-align: right;
+    }
+    #setupTotal b {
+      display: block;
+      font-size: 22px;
+    }
+    #setupTotal small {
+      letter-spacing: 0.4px;
+    }
+    #save {
+      background: #7df2bf;
+      color: #111a20;
+      font-weight: 650;
+    }
+    @media (max-width: 620px) {
+      #balance {
+        padding: 4px;
+      }
+      #setupTotal {
+        margin: 0;
+      }
+      #settings {
+        gap: 9px;
+      }
+      #ledger article {
+        gap: 6px;
+      }
+      #ledger select {
+        max-width: 155px;
+      }
+    }
+
+    #sources a {
+      padding: 9px 13px;
+      border-radius: 8px;
+      background: #1f2938;
+      text-decoration: none;
+    }
+    #sources a.chosen {
+      color: #121521;
+      background: #7df2bf;
+    }
+    #sources {
+      margin: 0 0 15px;
+    }
+    #ranking {
+      position: absolute;
+      right: 1%;
+      top: 2%;
+      width: 31%;
+      padding: 1.6%;
+      background: #0b0e18e8;
+      border: 1px solid #8794ab55;
+      border-radius: 10px;
+      font-size: clamp(10px, 1vw, 17px);
+    }
+    #ranking summary {
+      color: #ffdc91;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    #ranking .rankrow {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 0.26em 0;
+    }
+    #ranking .rankrow span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #ranking .rankrow b {
+      white-space: nowrap;
+    }
+    #ranking p {
+      font-size: 0.84em;
+      margin: 0.5em 0 0;
+    }
+    #ranking .found {
+      background: #2c584b;
+    }
+    #pop {
+      top: auto;
+      bottom: 15%;
+      right: auto;
+      left: 2%;
+      max-width: 38%;
+    }
+    #quality {
+      font-size: 13px;
+      line-height: 1.6;
+      border-top: 1px solid #354050;
+      padding-top: 10px;
+    }
+    #quality b {
+      display: block;
+    }
+    #stage:fullscreen #ranking {
+      font-size: 1.3vw;
+    }
+    @media (max-width: 780px) {
+      #ranking {
+        width: 42%;
+        max-height: 70%;
+        overflow: auto;
+      }
+      #pop {
+        font-size: 10px;
+      }
+      #balance {
+        font-size: 9px;
+      }
+    }
+
+    #archive {
+      margin-top: 20px;
+      border: 1px solid #354050;
+      border-radius: 12px;
+      padding: 14px;
+      background: #171c25;
+    }
+    #archive summary {
+      cursor: pointer;
+      font-weight: 650;
+      color: #ffdc91;
+    }
+    #archive input {
+      width: min(440px, 100%);
+      margin: 10px 0;
+    }
+    #soldTable {
+      max-height: 430px;
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+      text-align: right;
+      padding: 8px;
+      white-space: nowrap;
+      border-bottom: 1px solid #343d4c;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #202632;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    td small {
+      display: block;
+      font-size: 10px;
+    }
+    td a {
+      text-decoration: none;
+    }
+    #pop.hit {
+      width: 34%;
+      font-size: clamp(12px, 1.3vw, 22px);
+      max-height: 72%;
+      overflow: auto;
+    }
+    #pop .comp {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.81em;
+      gap: 0.45em;
+      font-variant-numeric: tabular-nums;
+    }
+    #pop .comp strong {
+      font-size: 1.04em;
+      letter-spacing: 0;
+    }
+    #pop .comp time {
+      font-size: 0.77em;
+      color: #e3c697;
+    }
+    #pop.hit b {
+      font-size: 1.05em;
+    }
+    #pop .comp:last-of-type {
+      color: #7df2bf;
+    }
+    .warn {
+      color: #ffb574;
+    }
+    @media (max-width: 900px) {
+      #pop.hit {
+        width: 48%;
+        max-width: 48%;
+      }
+      #pop .comp time {
+        font-size: 0.73em;
+      }
+    }
+    #inspection {
+      background: #151c26;
+      color: #f5f7fb;
+      border: 1px solid #435264;
+      border-radius: 16px;
+      padding: 22px;
+      width: min(760px, 94vw);
+      max-height: 92vh;
+    }
+    #inspection::backdrop {
+      background: #02060ad9;
+    }
+    .inspectGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 12px;
+    }
+    #corners {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      margin-top: 9px;
+    }
+    #corners canvas {
+      width: 100%;
+      border-radius: 8px;
+    }
+    .actual {
+      position: relative;
+      margin: 0 auto 10px;
+      width: 100%;
+      max-width: 332px;
+    }
+    .actual img {
+      display: block;
+      width: 100%;
+    }
+    .actual canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+    }
+    #lines {
+      width: auto;
+      accent-color: #7df2bf;
+    }
+    .qrow {
+      display: flex;
+      justify-content: space-between;
+      color: #a8b7c8;
+      margin-top: 9px;
+      font-size: 12px;
+    }
+    .qbar {
+      height: 6px;
+      border-radius: 6px;
+      background: linear-gradient(to right, #384658 45%, #36725d 45% 55%, #384658 55%);
+      position: relative;
+      margin: 6px 0;
+    }
+    .qbar i {
+      position: absolute;
+      width: 3px;
+      top: -3px;
+      height: 12px;
+      background: white;
+      border-radius: 2px;
+    }
+    .inspect {
+      color: #7df2bf;
+      border-color: #487e71;
+    }
+    #quality .feedback {
+      margin: 8px 0;
+    }
+    #quality .inspect {
+      margin: 4px 0 12px;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    @media (max-width: 620px) {
+      .inspectGrid {
+        grid-template-columns: 1fr;
+      }
+    }
+    #inspection {
+      width: min(920px, 96vw);
+    }
+    #inspection .bar {
+      margin: 0 0 10px;
+    }
+    #inspection p {
+      margin: 8px 0;
+    }
+    #stackBody[hidden] {
+      display: none;
+    }
+    #shot {
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #marks,
+    #cross {
+      pointer-events: none;
+    }
+    #cross {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px #171d28;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #corners {
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 16px;
+    }
+    #corners button {
+      padding: 1px;
+      line-height: 0;
+    }
+    #zoomCanvas {
+      width: 100%;
+      border-radius: 8px;
+      background: #0a0c12;
+      image-rendering: pixelated;
+    }
+    #origin {
+      color: #7df2bf;
+    }
+    #viewLabel {
+      font-size: 10px;
+      letter-spacing: 0.4px;
+    }
+    html {
+      scrollbar-gutter: stable;
+    }
+    main {
+      overflow-anchor: none;
+    }
+    main > article {
+      min-width: 0;
+    }
+    #hero img,
+    #trail img,
+    #ledger img {
+      aspect-ratio: 300/413;
+      object-fit: contain;
+    }
+    #hero {
+      height: 196px;
+    }
+    #quality {
+      min-height: 278px;
+      font-variant-numeric: tabular-nums;
+    }
+    #quality .feedback {
+      min-height: 42px;
+    }
+    #edgeSummary {
+      min-height: 1.35em;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #points,
+    .stats,
+    #reflection,
+    #pop {
+      font-variant-numeric: tabular-nums;
+    }
+    #reflection,
+    #notice {
+      min-height: 1.6em;
+    }
+    #pop:not(.hit) {
+      width: 34%;
+    }
+    #pop {
+      transition: opacity 0.15s;
+    }
+    #trail {
+      height: 155px;
+    }
+    #settings select {
+      max-width: min(310px, 78vw);
+    }
+    #sources [hidden] {
+      display: none;
+    }
+    @media (max-width: 900px) {
+      #hero {
+        height: 128px;
+      }
+    }
+    #outline {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #outline polygon {
+      fill: none;
+      stroke: #83ffcf;
+      stroke-width: 2;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 1px 2px #151b27);
+    }
+    #outline .estimated {
+      stroke-dasharray: 6 6;
+    }
+    #frameToggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    #frameToggle input {
+      width: auto;
+      accent-color: #7df2bf;
+    }
+    .proof {
+      padding: 9px 0;
+      border-top: 1px solid #354050;
+      font-size: 12px;
+      line-height: 1.55;
+      min-height: 80px;
+      color: #b9c6d6;
+    }
+    .proof div {
+      display: flex;
+      justify-content: space-between;
+    }
+    .proof .ok {
+      color: #7df2bf;
+    }
+    #linkSettings {
+      background: #171c25;
+      border: 1px solid #354050;
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-block: 16px;
+    }
+    #linkSettings .bar {
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    #videoLink {
+      flex: 1;
+      min-width: 220px;
+      width: auto;
+      font-size: 15px;
+    }
+    #shareTab {
+      background: #7df2bf;
+      color: #12201c;
+    }
+    #stopShare {
+      color: #ffc5ac;
+      border-color: #ce8261;
+    }
+    #shareHint {
+      margin-bottom: 0;
+      color: #bdc7da;
+    }
+  </style>
+  <header>
+    <i></i><strong>pull<em>ticker</em></strong
+    ><small>Bedienung und Test</small>
+  </header>
+  <label id="coverageInfo">Lokale Kartenerkennung</label>
+  <h1>Booster-Opening</h1>
+  <nav id="sources">
+    <a id="libraryLink" href="/sets" target="_blank" rel="noopener" hidden>Setkatalog ↗</a
+    ><a href="?obs" id="obsBtn">OBS</a>
+    <a href="/" id="mewBtn">Lokaler Test</a>
+    <a href="?links" id="linkBtn">YouTube &amp; Twitch</a>
+    <a href="?burning" id="busBtn">Test · Burning Shadows</a>
+    <a href="#about">Über</a>
+  </nav>
+  <p id="fileSettings">
+    <label>Eigene Aufnahme <input type="file" id="recording" accept="video/*" /></label>
+    <small>Nur lokal · Kein Video-Upload</small>
+  </p>
+  <form id="linkSettings" hidden>
+    <label for="videoLink">Privater Test · YouTube oder Twitch</label>
+    <div class="bar">
+      <input
+        id="videoLink"
+        type="text"
+        inputmode="url"
+        autocomplete="off"
+        placeholder="Videolink oder Kanal einfügen"
+        required
+        maxlength="2048"
+      />
+      <button id="openVideo">Video öffnen ↗</button>
+      <button id="shareTab" type="button">Tab freigeben</button>
+      <button id="stopShare" type="button" hidden>Freigabe beenden</button>
+    </div>
+    <p id="shareHint" role="status">
+      Die Wiedergabe öffnet den Anbieter in einem eigenen Tab. Gib nur Inhalte frei, die du verwenden
+      darfst. Keine Aufnahme auf Festplatte.
+    </p>
+  </form>
+  <form id="settings">
+    <label>Set<select id="set"></select></label>
+    <label>Produkt<select id="product"></select></label>
+    <label
+      ><span id="unit">Stückpreis (€)</span
+      ><input id="cost" required type="number" min="0" max="999999" step=".01" placeholder="0,00"
+    /></label>
+    <label>Anzahl<input id="qty" required type="number" min="1" max="9999" value="1" /></label>
+    <label
+      >Booster je Einheit<input id="packs" type="number" min="1" max="999" required readonly
+    /></label>
+    <div id="setupTotal"><small id="volume">Gesamtkosten</small><b id="total">–</b></div>
+    <button id="save" disabled>Übernehmen</button>
+  </form>
+  <main>
+    <article>
+      <div class="stage" id="stage">
+        <video id="v" controls playsinline preload="auto"></video
+        ><svg id="outline" aria-hidden="true" viewBox="0 0 1280 720"><polygon id="cardBounds" /></svg>
+        <div id="balance"></div>
+        <details id="ranking" open>
+          <summary id="rankTitle">Top 10 · PSA 10</summary>
+          <div id="rankList"></div>
+        </details>
+        <div id="pop" hidden></div>
+      </div>
+      <div class="stats">
+        <label id="state">Bereit</label><span id="timing">Lokale Bildanalyse</span
+        ><span class="right" id="count">0 Bilder geprüft</span>
+      </div>
+      <nav id="videoControls">
+        <label id="frameToggle" title="Gestrichelt bedeutet, dass mindestens eine Kante geschätzt ist"
+          ><input type="checkbox" id="showFrame" />Kartenrahmen</label
+        ><select id="speed" class="right" aria-label="Geschwindigkeit">
+          <option value=".5">0,5 ×</option>
+          <option selected value="1">1 ×</option>
+          <option value="1.5">1,5 ×</option></select
+        ><button id="full">Vollbild mit Overlay</button>
+      </nav>
+      <div class="bar">
+        <small>Automatische Stapelerkennung</small><button class="right" id="clear">Neu starten</button>
+      </div>
+      <p id="notice"></p>
+      <p class="warn" role="alert" id="error"></p>
+      <p id="missing" class="warn"></p>
+      <details id="cropSetup">
+        <summary>Bildquelle und Overlay</summary>
+        <div class="bar" id="cropFields">
+          <label>Links % <input type="number" id="x" min="0" max="99" step=".1" /></label>
+          <label>Oben % <input type="number" id="y" min="0" max="99" step=".1" /></label>
+          <label>Breite % <input type="number" id="width" min="1" max="100" step=".1" /></label>
+          <label>Höhe % <input type="number" id="height" min="1" max="100" step=".1" /></label>
+          <button id="applyCrop">Ausschnitt setzen</button><button id="defaultCrop">Standard</button>
+          <a id="overlayLink" target="_blank" rel="noopener">Overlay öffnen ↗</a>
+        </div>
+        <p>
+          Jede Quelle hat eine feste Overlay-Adresse. Pulls und Einkauf bleiben auf dem Server
+          gespeichert. Nach 1,5 Sekunden ohne Bilder blendet das Overlay die Karte aus.
+        </p>
+      </details>
+      <label>Zuletzt gezählt · Zum Bearbeiten anklicken</label>
+      <div id="trail"><p id="empty">Starte das Video oder wähle eine Szene.</p></div>
+      <div class="bar">
+        <strong>Pulls</strong
+        ><select class="right" id="addCard" aria-label="Karte nachtragen"></select
+        ><button id="add">+ Nachtragen</button>
+      </div>
+      <p>
+        Burning Shadows prüft Farbreflexe. 151 benötigt eigene Kalibrierbilder. Bei verdecktem Aufdruck
+        gilt vorläufig der Grundpreis. Die Variante lässt sich korrigieren. „+1“ ergänzt ein weiteres
+        Exemplar.
+      </p>
+      <div id="ledger"></div>
+    </article>
+    <aside>
+      <section><label id="badge">Kartenprüfung</label><small class="right" id="points"></small></section>
+      <div id="hero"><p>Warte auf eine Karte …</p></div>
+      <div id="details">
+        <p>
+          Jedes ausgewählte Bild wird mit dem Set abgeglichen. Zwei unabhängige Treffer bestätigen eine
+          Karte. Der Rahmen ist bei geschätzten Kanten gestrichelt.
+        </p>
+      </div>
+    </aside>
+  </main>
+  <p id="market"></p>
+  <section id="about">
+    <div>
+      <h2>Über Pullticker</h2>
+      <p>
+        Lokale Kartenerkennung von <a href="https://github.com/Muslix">Muslix</a>. Für Linux und WSL2.
+      </p>
+      <p>
+        <a href="/LICENSE">AGPL-3.0-only</a> · <a href="/NOTICE">Namensnennung und NVIDIA-Ausnahme</a> ·
+        <a href="/source.zip">Quellcode herunterladen</a>
+      </p>
+      <p>
+        Unabhängiges Projekt ohne Verbindung zu Nintendo oder The Pokémon Company. Die Softwarelizenz
+        umfasst weder Kartenbilder noch Marktdaten. Ohne Gewähr.
+      </p>
+    </div>
+  </section>
+  <p>
+    <a href="https://www.pokeinvest.io" target="_blank" rel="noopener">Prices by PokeInvest</a> ·
+    Cardmarket · <a href="/prices.csv">Alle Karten als CSV</a> · <a href="/hits.csv">Nur Hits</a>
+  </p>
+  <details id="archive">
+    <summary id="archiveLabel">Last sold · Verkaufsarchiv</summary>
+    <p>
+      Jüngste erfasste Einzelverkäufe in der jeweiligen Währung. Klick auf einen Preis öffnet die Quelle.
+      Orange markiert Einträge über 180 Tage oder mit abweichenden Angaben.
+    </p>
+    <input
+      id="searchSales"
+      type="search"
+      placeholder="Karte, Set oder Nummer suchen …"
+      aria-label="Verkaufsarchiv durchsuchen"
+    />
+    <div id="soldTable"></div>
+  </details>
+  <footer>
+    Bildabgleich lokal · Karten und Cardmarket-Trend über <a href="https://tcgdex.dev/">TCGdex</a> ·
+    Optionale Folienerkennung für MEW · Zustand ungeprüft. Wiederholungen im Video sind keine neuen
+    Pulls. Beim Spulen bleibt die Bilanz erhalten.
+  </footer>
+  <dialog id="inspection">
+    <section>
+      <strong id="shotTitle"></strong>
+      <form method="dialog" class="right"><button>Schließen</button></form>
+    </section>
+    <p id="stackStatus"></p>
+    <div id="stackBody" hidden>
+      <div class="inspectGrid">
+        <div>
+          <div class="bar">
+            <select id="frameChoice" aria-label="Ansicht auswählen"></select
+            ><small id="viewLabel"></small>
+          </div>
+          <div class="actual">
+            <img id="shot" alt="Kartenaufnahme · Punkt für die Lupe wählen" /><canvas
+              id="marks"
+              width="332"
+              height="445"
+            ></canvas
+            ><i id="cross"></i>
+          </div>
+          <label
+            ><input type="checkbox" checked id="lines" /> Messlinien des besten Bilds · <em>außen</em> /
+            <span style="color: #ffcd58">innen</span></label
+          >
+          <p id="shotMeta"></p>
+        </div>
+        <div>
+          <div class="bar">
+            <strong>Lupe</strong
+            ><select id="zoomLevel" aria-label="Vergrößerung">
+              <option value="2">2×</option>
+              <option value="4" selected>4×</option>
+              <option value="8">8×</option></select
+            ><button class="right" id="sourceFrame">Einzelbild zeigen</button>
+          </div>
+          <canvas id="zoomCanvas" width="392" height="180"></canvas>
+          <p id="origin"></p>
+          <small>Auf die Karte oder eine Ecke tippen</small>
+          <div id="corners"></div>
+          <small>Centering · Messung an Einzelbildern</small>
+          <div id="shotReadings"></div>
+        </div>
+      </div>
+    </div>
+    <p>
+      Die Videoauflösung reicht für eine grobe Einschätzung der Randbreiten. Kratzer, Druckstellen, weiße
+      Kanten und Rückseite bleiben ungeprüft.
+    </p>
+  </dialog>
+  <style>
+    #cropSetup summary {
+      cursor: pointer;
+      color: #a6afc0;
+      font-size: 13px;
+    }
+    #cropSetup input {
+      display: block;
+      width: 88px;
+      margin-top: 5px;
+    }
+    #error:empty,
+    #missing:empty {
+      display: none;
+    }
+    #linkSettings {
+      background: #171c25;
+      border: 1px solid #354050;
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-block: 16px;
+    }
+    #linkSettings .bar {
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    #videoLink {
+      flex: 1;
+      min-width: 220px;
+      width: auto;
+      font-size: 15px;
+    }
+    #shareTab {
+      background: #7df2bf;
+      color: #12201c;
+    }
+    #stopShare {
+      color: #ffc5ac;
+      border-color: #ce8261;
+    }
+    #shareHint {
+      margin-bottom: 0;
+      color: #bdc7da;
+    }
+  </style>
+  <script src="/view.js"></script>
+  <script src="/player.js"></script>
+  <script src="/opening.js"></script>
+  <script src="/links.js"></script>
+  <script src="/capture.js"></script>
+</html>
