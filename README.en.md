@@ -2,9 +2,11 @@
 
 [Deutsch](README.md) · [License](LICENSE) · [Notice](NOTICE) · [Commercial license](COMMERCIAL.md)
 
-Pullticker recognizes Pokémon trading cards in an OBS source or a recording. The Python service confirms matches across frames, counts pulls and compares the estimated card value with the purchase cost. A transparent overlay shows the current card and the running balance. Cards, boosters and amounts in the pictures are fictional. The recognition shown is real.
+Pullticker recognizes Pokémon trading cards in an OBS source or a recording. The Python service confirms matches across frames, counts pulls and compares the estimated card value with the purchase cost. A transparent overlay shows the current card and the running balance.
 
-![Sample opening with fictional cards while the overlay tracks cards, value and balance](docs/opening.gif)
+![Sample opening with cards from 151 while the overlay tracks cards, value and balance](https://github.com/Muslix/Pullticker/releases/download/bilder/opening.gif)
+
+<sub>Staged opening with neutral booster packs. Recognition and prices are real (Cardmarket trend of 12 December 2026). Card artwork: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker is an independent project, neither affiliated with nor endorsed by these companies.</sub>
 
 ## Quick start
 

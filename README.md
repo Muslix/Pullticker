@@ -2,9 +2,11 @@
 
 [English](README.en.md) · [Lizenz](LICENSE) · [Hinweise](NOTICE) · [Kommerzielle Lizenz](COMMERCIAL.md)
 
-Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen Aufnahme. Python bestätigt Treffer über mehrere Bilder, zählt Pulls und rechnet den Einkauf gegen den geschätzten Kartenwert. Das transparente Overlay zeigt die aktuelle Karte und die Bilanz. Karten, Booster und Beträge in den Bildern sind erfunden. Die Erkennung darin ist echt.
+Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen Aufnahme. Python bestätigt Treffer über mehrere Bilder, zählt Pulls und rechnet den Einkauf gegen den geschätzten Kartenwert. Das transparente Overlay zeigt die aktuelle Karte und die Bilanz.
 
-![Beispiel-Opening mit erfundenen Karten, das Overlay zählt Karten, Wert und Bilanz mit](docs/opening.gif)
+![Beispiel-Opening mit Karten aus 151, das Overlay zählt Karten, Wert und Bilanz mit](https://github.com/Muslix/Pullticker/releases/download/bilder/opening.gif)
+
+<sub>Nachgestelltes Opening mit neutralen Boostern. Erkennung und Preise sind echt (Cardmarket-Trend vom 12.12.2026). Kartenmotive: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker ist ein unabhängiges Projekt und weder mit diesen Unternehmen verbunden noch von ihnen unterstützt.</sub>
 
 ## Schnellstart
 

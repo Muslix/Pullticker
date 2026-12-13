@@ -41,7 +41,7 @@ Keep the window open while you use Pullticker. Then open the [overlay demo](http
 
 Open the [local test](http://127.0.0.1:8767/), choose a video file and press play. The video stays on your computer.
 
-![Local test with a recognized card, its price and the balance](aufnahmetest.png)
+![Local test with a recognized card, its price and the balance](https://github.com/Muslix/Pullticker/releases/download/bilder/aufnahmetest.png)
 
 After setup Pullticker only knows the **English** cards from 151 and Burning Shadows. This command adds more German and English sets. It needs several gigabytes and a lot of time:
 
@@ -76,7 +76,9 @@ In a 16:9 picture `opening` covers the area left of the center and `burning` sit
 2. Set the URL to `http://127.0.0.1:8767/overlay`, width 1280, height 720.
 3. Enter the purchase on the [OBS control page](http://127.0.0.1:8767/?obs) and click “Übernehmen”.
 
-![Overlay on a sample video with fictional cards](overlay.png)
+![Overlay on a sample video](https://github.com/Muslix/Pullticker/releases/download/bilder/overlay.png)
+
+<sub>Card artwork: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker is an independent project.</sub>
 
 ## Troubleshooting
 

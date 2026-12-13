@@ -41,7 +41,7 @@ Das Fenster offen lassen, solange du Pullticker nutzt. Öffne danach im Browser 
 
 Öffne den [Aufnahmetest](http://127.0.0.1:8767/), wähle eine Videodatei und drücke auf Wiedergabe. Das Video bleibt auf deinem Rechner.
 
-![Aufnahmetest mit erkannter Karte, Preis und Bilanz](aufnahmetest.png)
+![Aufnahmetest mit erkannter Karte, Preis und Bilanz](https://github.com/Muslix/Pullticker/releases/download/bilder/aufnahmetest.png)
 
 Nach dem Setup kennt Pullticker nur die **englischen** Karten aus 151 und Burning Shadows. Weitere deutsche und englische Sets lädt dieser Befehl. Er braucht mehrere Gigabyte und viel Zeit:
 
@@ -76,7 +76,9 @@ Nach dem Passwort erscheinen die Namen deiner Quellen. Setze den Namen deiner Ka
 2. Als Adresse `http://127.0.0.1:8767/overlay` eintragen, Breite 1280, Höhe 720.
 3. Kaufpreis und Produkt auf der [OBS-Bedienseite](http://127.0.0.1:8767/?obs) eintragen und „Übernehmen“ drücken.
 
-![Overlay über einem Beispielvideo mit erfundenen Karten](overlay.png)
+![Overlay über einem Beispielvideo](https://github.com/Muslix/Pullticker/releases/download/bilder/overlay.png)
+
+<sub>Kartenmotive: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker ist ein unabhängiges Projekt.</sub>
 
 ## Wenn etwas nicht klappt
 
