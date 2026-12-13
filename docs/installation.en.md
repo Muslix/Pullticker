@@ -51,8 +51,9 @@ Open `http://127.0.0.1:8767` in your browser, choose a video file and press play
 .\setup.cmd --full
 ```
 
-This downloads about 30,000 cards from roughly 135 English and 80 German sets (as of December 2026) and needs about 4.5 GB. Individual sets cannot be selected. Run `.\start.cmd` again afterwards.
+This downloads about 30,000 cards from roughly 135 English and 80 German sets (as of December 2026) and needs about 4.5 GB. Individual sets cannot be selected. Allow ten minutes plus the download time. Run `.\start.cmd` again afterwards. The first start with the full catalogue can take a few minutes, later starts take seconds.
 
+- **Which sets?** English cards from Base Set onwards, German cards from Black & White onwards.
 - **New set released?** Run the same command again. Only missing cards are downloaded.
 - **Set missing?** The data comes from [TCGdex](https://tcgdex.dev/). Pullticker cannot recognize sets without images there. This mainly affects promo cards and some special sets.
 

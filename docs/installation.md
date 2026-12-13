@@ -51,8 +51,9 @@ Das Fenster offen lassen, solange du Pullticker nutzt. Kopiere danach diese Adre
 .\setup.cmd --full
 ```
 
-Das lädt rund 30.000 Karten aus etwa 135 englischen und 80 deutschen Sets (Stand Dezember 2026) und braucht etwa 4,5 GB. Einzelne Sets lassen sich nicht auswählen. Danach wieder `.\start.cmd` ausführen.
+Das lädt rund 30.000 Karten aus etwa 135 englischen und 80 deutschen Sets (Stand Dezember 2026) und braucht etwa 4,5 GB. Einzelne Sets lassen sich nicht auswählen. Rechne mit zehn Minuten plus der Zeit für den Download. Danach wieder `.\start.cmd` ausführen. Der erste Start mit dem ganzen Katalog kann einige Minuten dauern, danach geht es in Sekunden.
 
+- **Welche Sets?** Englische Karten ab dem Grundset, deutsche ab Schwarz & Weiß.
 - **Neues Set erschienen?** Denselben Befehl noch einmal ausführen. Es werden nur die fehlenden Karten geladen.
 - **Set fehlt?** Die Daten kommen von [TCGdex](https://tcgdex.dev/). Sets, für die dort Bilder fehlen, kann Pullticker nicht erkennen. Das betrifft vor allem Promokarten und einige Sondersets.
 
