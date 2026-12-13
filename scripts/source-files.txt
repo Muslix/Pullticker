@@ -9,6 +9,10 @@ Makefile
 NOTICE
 README.en.md
 README.md
+docs/aufnahmetest.png
+docs/installation.en.md
+docs/installation.md
+docs/opening.gif
 docs/overlay.png
 pullticker/__init__.py
 pullticker/cards/__init__.py

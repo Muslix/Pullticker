@@ -2,11 +2,13 @@
 
 [Deutsch](README.md) · [License](LICENSE) · [Notice](NOTICE) · [Commercial license](COMMERCIAL.md)
 
-Pullticker recognizes Pokémon trading cards in an OBS source or a recording. The Python service confirms matches across frames, counts pulls and compares the estimated card value with the purchase cost. A transparent overlay shows the current card and the running balance. The screenshot uses a fictional card and sample amounts.
+Pullticker recognizes Pokémon trading cards in an OBS source or a recording. The Python service confirms matches across frames, counts pulls and compares the estimated card value with the purchase cost. A transparent overlay shows the current card and the running balance. Cards, boosters and amounts in the pictures are fictional. The recognition shown is real.
 
-![Pullticker OBS browser source with a fictional card](docs/overlay.png)
+![Sample opening with fictional cards while the overlay tracks cards, value and balance](docs/opening.gif)
 
 ## Quick start
+
+**New here? The [Windows guide](docs/installation.en.md) walks you through every step up to the finished OBS overlay.**
 
 Use Windows x64, x86-64 Linux or WSL2. Install [uv](https://docs.astral.sh/uv/) or Python 3.13 with venv and pip. On Windows the Python option requires the `py` launcher. Extract the archive and open a terminal in the project directory.
 
@@ -47,17 +49,17 @@ Setup installs optional CUDA support when it detects an NVIDIA GPU. Pullticker p
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --list
-.\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --source "Card Camera" --crop full
+.\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --source "Card Camera" --crop opening
 ```
 
 **Linux / WSL2**
 
 ```sh
 .venv/bin/python -m pullticker.obs_bridge --list
-.venv/bin/python -m pullticker.obs_bridge --source "Card Camera" --crop full
+.venv/bin/python -m pullticker.obs_bridge --source "Card Camera" --crop opening
 ```
 
-Use fractions for a custom crop, for example `--crop '{"x":0.2,"y":0,"width":0.58,"height":1}'`. The bridge defaults to 10 frames per second and OBS port 4455. Use `--obs-host` if WSL networking requires a different address. Keep the WebSocket on a trusted network. Add `--player measurement --frames 150` to measure the time between requesting a screenshot and receiving a server response. Confirmation across frames and rendering add latency.
+`opening` and `burning` are ready-made crops for 16:9. Use fractions for a custom crop, for example `--crop '{"x":0.2,"y":0,"width":0.58,"height":1}'`. In Windows PowerShell 5.1 put a backslash before every inner quote: `'{\"x\":0.2,…}'`. The bridge defaults to 10 frames per second and OBS port 4455. Use `--obs-host` if WSL networking requires a different address. Keep the WebSocket on a trusted network. Add `--player measurement --frames 150` to measure the time between requesting a screenshot and receiving a server response. Confirmation across frames and rendering add latency.
 
 The default session is `obs`. Use matching names such as `--player friday`, `/?obs&player=friday` and `/overlay?player=friday` to separate openings. Use one active input per name. The card disappears after 1.5 seconds without frames. The balance remains visible. The overlay polls every 250 ms.
 

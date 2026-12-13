@@ -2,11 +2,13 @@
 
 [English](README.en.md) · [Lizenz](LICENSE) · [Hinweise](NOTICE) · [Kommerzielle Lizenz](COMMERCIAL.md)
 
-Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen Aufnahme. Python bestätigt Treffer über mehrere Bilder, zählt Pulls und rechnet den Einkauf gegen den geschätzten Kartenwert. Das transparente Overlay zeigt die aktuelle Karte und die Bilanz. Die Beispielkarte und Beträge im Bild sind erfunden.
+Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen Aufnahme. Python bestätigt Treffer über mehrere Bilder, zählt Pulls und rechnet den Einkauf gegen den geschätzten Kartenwert. Das transparente Overlay zeigt die aktuelle Karte und die Bilanz. Karten, Booster und Beträge in den Bildern sind erfunden. Die Erkennung darin ist echt.
 
-![Pullticker als Browserquelle in OBS mit der Beispielkarte Polarlicht](docs/overlay.png)
+![Beispiel-Opening mit erfundenen Karten, das Overlay zählt Karten, Wert und Bilanz mit](docs/opening.gif)
 
 ## Schnellstart
+
+**Neu hier? Die [Anleitung für Windows](docs/installation.md) führt Schritt für Schritt bis zum fertigen OBS-Overlay.**
 
 Für Windows x64, Linux x86-64 und WSL2. Installiere [uv](https://docs.astral.sh/uv/) oder Python 3.13 mit venv und pip. Unter Windows benötigt die Python-Variante den Launcher `py`. Entpacke die ZIP und öffne ein Terminal im Projektordner.
 
@@ -47,17 +49,17 @@ Der [Rechenstatus](http://127.0.0.1:8767/compute.json) zeigt Merkmalserkennung (
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --list
-.\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --source "Kartenkamera" --crop full
+.\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --source "Kartenkamera" --crop opening
 ```
 
 **Linux / WSL2**
 
 ```sh
 .venv/bin/python -m pullticker.obs_bridge --list
-.venv/bin/python -m pullticker.obs_bridge --source "Kartenkamera" --crop full
+.venv/bin/python -m pullticker.obs_bridge --source "Kartenkamera" --crop opening
 ```
 
-Für einen eigenen Ausschnitt z. B. `--crop '{"x":0.2,"y":0,"width":0.58,"height":1}'` verwenden. Die Werte sind Anteile des Bildes. Die Brücke nutzt standardmäßig 10 Bilder/s und Port 4455. Bei getrennten Rechnern oder WSL-Netzen muss die OBS-Adresse über `--obs-host` erreichbar sein. Den WebSocket nur in einem vertrauenswürdigen Netz betreiben. Mit `--player messung --frames 150` misst man den Weg vom Bildabruf bis zur Serverantwort in einer eigenen Sitzung. Bestätigung über mehrere Bilder und Zeichnen im Overlay kommen zeitlich hinzu.
+`opening` und `burning` sind fertige Ausschnitte für 16:9. Für einen eigenen Ausschnitt z. B. `--crop '{"x":0.2,"y":0,"width":0.58,"height":1}'` verwenden. Die Werte sind Anteile des Bildes. In Windows PowerShell 5.1 vor jedes innere Anführungszeichen einen Backslash setzen: `'{\"x\":0.2,…}'`. Die Brücke nutzt standardmäßig 10 Bilder/s und Port 4455. Bei getrennten Rechnern oder WSL-Netzen muss die OBS-Adresse über `--obs-host` erreichbar sein. Den WebSocket nur in einem vertrauenswürdigen Netz betreiben. Mit `--player messung --frames 150` misst man den Weg vom Bildabruf bis zur Serverantwort in einer eigenen Sitzung. Bestätigung über mehrere Bilder und Zeichnen im Overlay kommen zeitlich hinzu.
 
 Die Standard-Sitzung heißt `obs`. Für getrennte Openings denselben Namen bei `--player freitag`, `/?obs&player=freitag` und `/overlay?player=freitag` einsetzen. Pro Name nur eine aktive Bildquelle verwenden. Nach 1,5 Sekunden ohne Bilder erlischt die Kartenanzeige. Die Bilanz bleibt sichtbar. Das Overlay fragt alle 250 ms nach dem aktuellen Stand.
 
