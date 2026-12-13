@@ -10,7 +10,7 @@ Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen
 
 ## Schnellstart
 
-**Neu hier? Die [Anleitung für Windows](docs/installation.md) führt Schritt für Schritt bis zum fertigen OBS-Overlay.**
+**Neu hier? Die [Anleitung für Windows](docs/installation.md) führt Schritt für Schritt bis zum fertigen OBS-Overlay. Sie erklärt auch, wie du Karten und Preise für deine Packs lädst.**
 
 Für Windows x64, Linux x86-64 und WSL2. Installiere [uv](https://docs.astral.sh/uv/) oder Python 3.13 mit venv und pip. Unter Windows benötigt die Python-Variante den Launcher `py`. Entpacke die ZIP und öffne ein Terminal im Projektordner.
 
@@ -28,18 +28,21 @@ Für Windows x64, Linux x86-64 und WSL2. Installiere [uv](https://docs.astral.sh
 ./start.sh
 ```
 
-Das Setup erstellt eine virtuelle Umgebung und lädt die englischen Referenzen für 151 und Burning Shadows von [TCGdex](https://tcgdex.dev/). Bei einer Unterbrechung denselben Befehl wiederholen. Danach genügt der Startbefehl. Pullticker lauscht nur lokal auf Port 8767.
+Das Setup erstellt eine virtuelle Umgebung und lädt die englischen Referenzen für 151 und Burning Shadows von [TCGdex](https://tcgdex.dev/). Bei einer Unterbrechung denselben Befehl wiederholen. Danach genügt der Startbefehl.
 
-- [Overlay-Demo](http://127.0.0.1:8767/overlay?demo=1) zeigt die Gestaltung sofort.
-- [Aufnahmetest](http://127.0.0.1:8767/) öffnet eigene Videos lokal. Unter „Bildquelle und Overlay“ den Ausschnitt anpassen. Eine einzelne, möglichst große Karte in einem annähernd quadratischen Bereich funktioniert am besten. Die erste Aufnahme nutzt die vorbereitete Sitzung. Weitere Dateien bekommen eine eigene Bilanz und einen eigenen Overlay-Link. Beim erneuten Öffnen derselben Datei lädt der Server die zugehörigen Pulls. Der Browser berechnet dafür eine Kennung aus Dateiname, Größe, Änderungszeit und Auszügen von Anfang und Ende. Der Dateiname bleibt lokal im Browser.
-- [YouTube und Twitch testen](http://127.0.0.1:8767/?links) öffnet den offiziellen Player in einem eigenen Tab. Nur Inhalte verwenden, die du nutzen darfst. Video starten, zu Pullticker zurückkehren, „Tab freigeben“ anklicken und den Videotab auswählen. Dafür eignet sich z. B. Chrome am Desktop. Falls Einbetten gesperrt ist, führt „Beim Anbieter öffnen“ zur Originalseite. Geschützte Inhalte können schwarz bleiben. Die Freigabe gilt nur für den gewählten Tab, ohne Ton oder gespeicherte Aufnahme. Der Browser kontaktiert den Anbieter. Der Link wird über das URL-Fragment an den Videotab übergeben und nicht an den lokalen Server gesendet. „Freigabe beenden“ stoppt die Analyse. Vor einem neuen Opening die separate Testsitzung `links` zurücksetzen.
-- [OBS-Bedienseite](http://127.0.0.1:8767/?obs) dient der Eingabe von Kosten, Mengen und Korrekturen. Der Server arbeitet auch bei geschlossenem Testplayer.
+Solange Pullticker läuft, öffnest du es im Browser auf demselben Rechner unter `http://127.0.0.1:8767`. Von außen ist es nicht erreichbar. Die Bereiche wählst du oben auf der Seite:
+
+- **Lokaler Test** öffnet eigene Videos lokal. Unter „Bildquelle und Overlay“ den Ausschnitt anpassen. Eine einzelne, möglichst große Karte in einem annähernd quadratischen Bereich funktioniert am besten. Die erste Aufnahme nutzt die vorbereitete Sitzung. Weitere Dateien bekommen eine eigene Bilanz und einen eigenen Overlay-Link. Beim erneuten Öffnen derselben Datei lädt der Server die zugehörigen Pulls. Der Browser berechnet dafür eine Kennung aus Dateiname, Größe, Änderungszeit und Auszügen von Anfang und Ende. Der Dateiname bleibt lokal im Browser.
+- **YouTube & Twitch** öffnet den offiziellen Player in einem eigenen Tab. Nur Inhalte verwenden, die du nutzen darfst. Video starten, zu Pullticker zurückkehren, „Tab freigeben“ anklicken und den Videotab auswählen. Dafür eignet sich z. B. Chrome am Desktop. Falls Einbetten gesperrt ist, führt „Beim Anbieter öffnen“ zur Originalseite. Geschützte Inhalte können schwarz bleiben. Die Freigabe gilt nur für den gewählten Tab, ohne Ton oder gespeicherte Aufnahme. Der Browser kontaktiert den Anbieter. Der Link wird über das URL-Fragment an den Videotab übergeben und nicht an den lokalen Server gesendet. „Freigabe beenden“ stoppt die Analyse. Vor einem neuen Opening die separate Testsitzung `links` zurücksetzen.
+- **OBS** dient der Eingabe von Kosten, Mengen und Korrekturen. Der Server arbeitet auch bei geschlossenem Testplayer.
+
+Eine Vorschau des Overlays mit Beispieldaten gibt es unter `http://127.0.0.1:8767/overlay?demo=1`.
 
 ## GPU und CPU
 
 Bei einer verfügbaren NVIDIA-GPU installiert das Setup die optionale CUDA-Unterstützung. Pullticker bevorzugt die GPU bei jeder Bildquelle, auch im kleinen Katalog. Die Suche wird beim Start getestet. Unter Linux und WSL2 kann zusätzlich CV-CUDA die Bildmerkmale bestimmen. Unter nativem Windows übernimmt OpenCV diesen Teil auf der CPU. Bei Treiberproblemen fällt der betroffene Schritt auf die CPU zurück. Ein Neustart prüft die GPU erneut.
 
-Der [Rechenstatus](http://127.0.0.1:8767/compute.json) zeigt Merkmalserkennung (`features`) und Kartensuche (`search`) getrennt. Für reinen CPU-Betrieb vor Setup und Start in PowerShell `$env:PULLTICKER_GPU="0"` oder in der Shell `export PULLTICKER_GPU=0` setzen.
+Der Rechenstatus unter `http://127.0.0.1:8767/compute.json` zeigt Merkmalserkennung (`features`) und Kartensuche (`search`) getrennt. Für reinen CPU-Betrieb vor Setup und Start in PowerShell `$env:PULLTICKER_GPU="0"` oder in der Shell `export PULLTICKER_GPU=0` setzen.
 
 ## OBS verbinden
 
@@ -70,7 +73,7 @@ Die Standard-Sitzung heißt `obs`. Für getrennte Openings denselben Namen bei `
 Bilder werden lokal ausgewertet. Für die Preisabfrage gehen Kartenname, Set und Nummer bzw. Produkt-ID an den jeweiligen Dienst. Pullticker lädt Preise und Bestandszahlen im Hintergrund und speichert sie in `data/.cache/market.json`. Ein neuer Abruf ist nach sieben Tagen fällig. Ein älterer Verkauf bleibt pro Karte, Variante und Note gültig, bis ein neuerer Beleg eintrifft. Die Bilanz nutzt Cardmarket-Trends in Euro. Einzelverkäufe mit Originalwährung und PSA-Bestandszahlen stehen getrennt davon.
 
 - [Prices by PokeInvest](https://www.pokeinvest.io/) · Der [MCP-Zugang](https://www.pokeinvest.io/pokemon-card-mcp-server) erlaubt ohne Schlüssel 300 Aufrufe pro Tag und Adresse. 60 bleiben für gerade bestätigte Hits reserviert. Hintergrundabfragen starten höchstens alle sechs Minuten. Hits kommen frühestens sieben Sekunden nach dem vorigen Aufruf dran. Offene Anfragen und Verbrauch bleiben bei Neustarts erhalten. Nur eindeutig zugeordnete englische Produkte werden übernommen. Die PSA-10-Rangliste umfasst nur Karten mit lokal vorliegenden PokeInvest-Werten.
-- Die Quoten reichen bei einem großen Katalog nicht für einen wöchentlichen Vollabgleich. Auch bei vorhandenen Daten kann der Anbieter später aktualisieren. [Status](http://127.0.0.1:8767/market.json) · [Alle Varianten](http://127.0.0.1:8767/prices.csv) · [Hits](http://127.0.0.1:8767/hits.csv). Die Exporte sind für den eigenen Gebrauch. Anbieterbedingungen und Namensnennung beachten.
+- Die Quoten reichen bei einem großen Katalog nicht für einen wöchentlichen Vollabgleich. Auch bei vorhandenen Daten kann der Anbieter später aktualisieren. Bei laufendem Pullticker liefern `/market.json` den Status, `/prices.csv` alle Varianten und `/hits.csv` die Hits. Die Exporte sind für den eigenen Gebrauch. Anbieterbedingungen und Namensnennung beachten.
 - [Cardmarket](https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json) liefert eine gemeinsame Preisdatei. `PULLTICKER_REFRESH=0 ./start.sh` (PowerShell vor dem Start `$env:PULLTICKER_REFRESH="0"`) unterbindet automatische Netzabrufe beim Start und im Betrieb. Die Einrichtung lädt separat die Kartendaten herunter.
 - Mit `PULLTICKER_DAILY_LIMIT` und `PULLTICKER_HIT_RESERVE` lassen sich Abrufe und Reserve konfigurieren. `PULLTICKER_PRICE_TRANSPORT=rest` wechselt auf den [Einzelzugang](https://www.pokeinvest.io/data-api) mit bis zu 50 Abrufen ohne Schlüssel. Mit `POKEINVEST_API_KEY` ist REST voreingestellt. Das Tageslimit passend zum Tarif und dessen Monatsgrenzen setzen.
 - `POKEINVEST_BULK_KEY` aktiviert anstelle der Einzelabfragen die kostenpflichtigen [CSV-Streams](https://www.pokeinvest.io/bulk-data). Deutsche Einzelverkäufe und PSA-Daten benötigen optional `PKMNPRICES_API_KEY` und `PULLTICKER_PKMN_LANGUAGES=DE` für [PkmnPrices](https://www.pkmnprices.com/docs/data-coverage). Das kann viele kostenpflichtige Abrufe auslösen. Diese Zugänge wurden mit Testantworten geprüft. Schlüssel nur als Umgebungsvariablen setzen.

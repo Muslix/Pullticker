@@ -10,7 +10,7 @@ Pullticker recognizes Pokémon trading cards in an OBS source or a recording. Th
 
 ## Quick start
 
-**New here? The [Windows guide](docs/installation.en.md) walks you through every step up to the finished OBS overlay.**
+**New here? The [Windows guide](docs/installation.en.md) walks you through every step up to the finished OBS overlay and explains how to get cards and prices for your packs.**
 
 Use Windows x64, x86-64 Linux or WSL2. Install [uv](https://docs.astral.sh/uv/) or Python 3.13 with venv and pip. On Windows the Python option requires the `py` launcher. Extract the archive and open a terminal in the project directory.
 
@@ -28,18 +28,21 @@ Use Windows x64, x86-64 Linux or WSL2. Install [uv](https://docs.astral.sh/uv/) 
 ./start.sh
 ```
 
-Setup creates a virtual environment and downloads English references for 151 and Burning Shadows from [TCGdex](https://tcgdex.dev/). Run setup again to resume an interrupted installation. On subsequent starts run just the start command. The service listens on the loopback interface on port 8767.
+Setup creates a virtual environment and downloads English references for 151 and Burning Shadows from [TCGdex](https://tcgdex.dev/). Run setup again to resume an interrupted installation. On subsequent starts run just the start command.
 
-- [Overlay demo](http://127.0.0.1:8767/overlay?demo=1) previews the layout.
-- [Local test](http://127.0.0.1:8767/) opens your recording in the browser. Adjust the crop around one large, clearly visible card. A roughly square region works best. The first file uses the prepared session. Further files get their own ledger and overlay URL. Reopening the same file restores its pulls. The browser computes an identifier from the file name, size, modification time and samples of the first and last bytes. The file name stays in the browser.
-- [YouTube and Twitch test](http://127.0.0.1:8767/?links) opens the official player in a separate tab. Use authorized content only. Start playback, return to Pullticker, click “Tab freigeben” and choose the video tab in a browser that reports tab capture, such as desktop Chrome. If embedding is unavailable, use “Beim Anbieter öffnen” where playback is permitted. Some protected content cannot be captured. Only the selected tab is analyzed, without audio. No recording is saved. The provider receives requests from your browser. The URL is carried in the fragment and is not submitted to the local server. “Freigabe beenden” ends sharing. The test has its own `links` ledger. Reset it before a new opening.
-- [OBS controls](http://127.0.0.1:8767/?obs) allow edits, costs and manual corrections. The test player can stay closed while OBS runs.
+While Pullticker is running, open `http://127.0.0.1:8767` in a browser on the same computer. It is not reachable from outside. Choose a section at the top of the page. The interface is in German:
+
+- **Lokaler Test** (local test) opens your recording in the browser. Adjust the crop around one large, clearly visible card. A roughly square region works best. The first file uses the prepared session. Further files get their own ledger and overlay URL. Reopening the same file restores its pulls. The browser computes an identifier from the file name, size, modification time and samples of the first and last bytes. The file name stays in the browser.
+- **YouTube & Twitch** opens the official player in a separate tab. Use authorized content only. Start playback, return to Pullticker, click “Tab freigeben” and choose the video tab in a browser that reports tab capture, such as desktop Chrome. If embedding is unavailable, use “Beim Anbieter öffnen” where playback is permitted. Some protected content cannot be captured. Only the selected tab is analyzed, without audio. No recording is saved. The provider receives requests from your browser. The URL is carried in the fragment and is not submitted to the local server. “Freigabe beenden” ends sharing. The test has its own `links` ledger. Reset it before a new opening.
+- **OBS** allows edits, costs and manual corrections. The test player can stay closed while OBS runs.
+
+Preview the overlay with sample data at `http://127.0.0.1:8767/overlay?demo=1`.
 
 ## GPU and CPU
 
 Setup installs optional CUDA support when it detects an NVIDIA GPU. Pullticker prefers GPU search for all inputs and both catalogue sizes. It tests the search on startup. Linux and WSL2 can also run feature extraction on CV-CUDA. Native Windows uses OpenCV on the CPU for that step. If a GPU step fails, it retries on the CPU. Restart to probe the GPU again.
 
-[Compute status](http://127.0.0.1:8767/compute.json) reports feature extraction (`features`) and card search (`search`) separately. To use only the CPU, set `$env:PULLTICKER_GPU="0"` in PowerShell or `export PULLTICKER_GPU=0` in the shell before setup and startup.
+The compute status at `http://127.0.0.1:8767/compute.json` reports feature extraction (`features`) and card search (`search`) separately. To use only the CPU, set `$env:PULLTICKER_GPU="0"` in PowerShell or `export PULLTICKER_GPU=0` in the shell before setup and startup.
 
 ## Connect OBS
 
@@ -70,7 +73,7 @@ The default session is `obs`. Use matching names such as `--player friday`, `/?o
 Images are analyzed locally. Card names, sets and numbers or product IDs are sent to data providers for price queries. Pullticker stores the results in `data/.cache/market.json`. A successful lookup is due again after seven days. The last known sale per card, variant and grade is retained until a newer sale is available. The balance uses ungraded Cardmarket trends in euros. Individual sales in their original currency and PSA population counts are separate.
 
 - [Prices by PokeInvest](https://www.pokeinvest.io/) · The [MCP endpoint](https://www.pokeinvest.io/pokemon-card-mcp-server) allows 300 calls per address per day without a key. 60 are reserved for confirmed hits. Background queries run at most once every six minutes. Hits wait at least seven seconds after the preceding query. Pending work and quota usage survive restarts. The importer accepts only matching English products. PSA 10 rankings include only cards with locally available PokeInvest quotes.
-- Large collections cannot be completely refreshed every week within the free quota. Provider updates can also lag. [Status](http://127.0.0.1:8767/market.json) · [All variants](http://127.0.0.1:8767/prices.csv) · [Hits](http://127.0.0.1:8767/hits.csv). Use exports privately and respect provider terms and attribution.
+- Large collections cannot be completely refreshed every week within the free quota. Provider updates can also lag. While Pullticker is running, `/market.json` returns the status, `/prices.csv` all variants and `/hits.csv` the hits. Use exports privately and respect provider terms and attribution.
 - [Cardmarket](https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json) supplies a combined price guide. Start with `PULLTICKER_REFRESH=0 ./start.sh` (PowerShell before starting `$env:PULLTICKER_REFRESH="0"`) to disable automatic market requests. Setup downloads references separately.
 - Configure `PULLTICKER_DAILY_LIMIT` and `PULLTICKER_HIT_RESERVE` to adjust the budget. `PULLTICKER_PRICE_TRANSPORT=rest` selects [REST](https://www.pokeinvest.io/data-api), which supports up to 50 daily calls without a key. Setting `POKEINVEST_API_KEY` defaults to REST. Account for the monthly quota when configuring the daily limit.
 - `POKEINVEST_BULK_KEY` selects the paid [CSV streams](https://www.pokeinvest.io/bulk-data) in place of individual requests. For optional German sales and populations, [PkmnPrices](https://www.pkmnprices.com/docs/data-coverage) requires both `PKMNPRICES_API_KEY` and `PULLTICKER_PKMN_LANGUAGES=DE`. This may consume many paid credits. The paid integrations were tested with fixtures. Supply secrets only through environment variables.

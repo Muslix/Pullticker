@@ -35,21 +35,32 @@ This takes a few minutes depending on your connection. With an NVIDIA graphics c
 .\start.cmd
 ```
 
-Keep the window open while you use Pullticker. Then open the [overlay demo](http://127.0.0.1:8767/overlay?demo=1) in your browser. If you see the sample card, everything works. Press Ctrl + C to stop. Next time `.\start.cmd` is enough.
+Keep the window open while you use Pullticker. Then copy this address into your browser: `http://127.0.0.1:8767/overlay?demo=1`. If you see the sample card, everything works. Press Ctrl + C to stop. Next time `.\start.cmd` is enough.
 
 ## 5. Try it with your own video
 
-Open the [local test](http://127.0.0.1:8767/), choose a video file and press play. The video stays on your computer.
+Open `http://127.0.0.1:8767` in your browser, choose a video file and press play. The video stays on your computer.
 
 ![Local test with a recognized card, its price and the balance](https://github.com/Muslix/Pullticker/releases/download/bilder/aufnahmetest.png)
 
-After setup Pullticker only knows the **English** cards from 151 and Burning Shadows. This command adds more German and English sets. It needs several gigabytes and a lot of time:
+## 6. Get cards and prices for your packs
+
+**Cards:** After setup Pullticker only knows the **English** cards from 151 and Burning Shadows. To open other packs or German cards, download the full catalogue once. Stop Pullticker with Ctrl + C and run:
 
 ```powershell
 .\setup.cmd --full
 ```
 
-## 6. Connect OBS
+This downloads about 30,000 cards from roughly 135 English and 80 German sets (as of December 2026) and needs about 4.5 GB. Individual sets cannot be selected. Run `.\start.cmd` again afterwards.
+
+- **New set released?** Run the same command again. Only missing cards are downloaded.
+- **Set missing?** The data comes from [TCGdex](https://tcgdex.dev/). Pullticker cannot recognize sets without images there. This mainly affects promo cards and some special sets.
+
+**Prices:** There is nothing to set up. Pullticker downloads the Cardmarket price list on startup and renews it about once a week. You need no account or key. The price is the Cardmarket trend of the card in euros. It does not consider the language or condition of your copy. For English cards, individual sales and PSA values from PokeInvest are added over time.
+
+Enter what you paid for your packs under **OBS** at the top of the page. Pullticker uses it to calculate the balance. See the [README](../README.en.md#market-data) for details.
+
+## 7. Connect OBS
 
 **In OBS**
 
@@ -74,7 +85,7 @@ In a 16:9 picture `opening` covers the area left of the center and `burning` sit
 
 1. Add a **Browser** source above the video in your scene.
 2. Set the URL to `http://127.0.0.1:8767/overlay`, width 1280, height 720.
-3. Enter the purchase on the [OBS control page](http://127.0.0.1:8767/?obs) and click “Übernehmen”.
+3. Enter the purchase at `http://127.0.0.1:8767/?obs` in your browser and click “Übernehmen”.
 
 ![Overlay on a sample video](https://github.com/Muslix/Pullticker/releases/download/bilder/overlay.png)
 
@@ -87,8 +98,8 @@ In a 16:9 picture `opening` covers the area left of the center and `burning` sit
 | Windows cannot find the command `py` | uv is missing or the window is still the old one. Repeat step 1 and open a new window. |
 | The window closes immediately | Start `setup.cmd` and `start.cmd` from PowerShell instead of double-clicking them, so the message stays visible. |
 | Pullticker crashes on startup | Does the path contain an accent? Move the folder to `C:\Pullticker`, delete its `.venv` subfolder and run `.\setup.cmd` again. |
-| The page does not load | The window running `.\start.cmd` must stay open. |
-| No card is recognized | Does the card belong to an installed set? Is it large and sharp inside the analyzed area? |
+| The page does not load | Addresses with `127.0.0.1` only work on the computer running Pullticker. The window running `.\start.cmd` must stay open. |
+| No card is recognized | Does the card belong to an installed set (step 6)? Is it large and sharp inside the analyzed area? |
 | The connection is refused | Start OBS and enable the WebSocket server. |
 
 ## Update and remove

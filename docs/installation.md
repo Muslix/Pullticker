@@ -35,21 +35,32 @@ Das dauert je nach Internet einige Minuten. Mit NVIDIA-Grafikkarte lädt das Set
 .\start.cmd
 ```
 
-Das Fenster offen lassen, solange du Pullticker nutzt. Öffne danach im Browser die [Overlay-Demo](http://127.0.0.1:8767/overlay?demo=1). Siehst du die Beispielkarte, läuft alles. Mit Strg + C beendest du Pullticker. Beim nächsten Mal genügt `.\start.cmd`.
+Das Fenster offen lassen, solange du Pullticker nutzt. Kopiere danach diese Adresse in deinen Browser: `http://127.0.0.1:8767/overlay?demo=1`. Siehst du die Beispielkarte, läuft alles. Mit Strg + C beendest du Pullticker. Beim nächsten Mal genügt `.\start.cmd`.
 
 ## 5. Mit einem eigenen Video ausprobieren
 
-Öffne den [Aufnahmetest](http://127.0.0.1:8767/), wähle eine Videodatei und drücke auf Wiedergabe. Das Video bleibt auf deinem Rechner.
+Öffne im Browser `http://127.0.0.1:8767`, wähle eine Videodatei und drücke auf Wiedergabe. Das Video bleibt auf deinem Rechner.
 
 ![Aufnahmetest mit erkannter Karte, Preis und Bilanz](https://github.com/Muslix/Pullticker/releases/download/bilder/aufnahmetest.png)
 
-Nach dem Setup kennt Pullticker nur die **englischen** Karten aus 151 und Burning Shadows. Weitere deutsche und englische Sets lädt dieser Befehl. Er braucht mehrere Gigabyte und viel Zeit:
+## 6. Karten und Preise für deine Packs laden
+
+**Karten:** Nach dem Setup kennt Pullticker nur die **englischen** Karten aus 151 und Burning Shadows. Öffnest du andere Packs oder deutsche Karten, lade einmal den ganzen Katalog. Pullticker mit Strg + C beenden und eingeben:
 
 ```powershell
 .\setup.cmd --full
 ```
 
-## 6. Mit OBS verbinden
+Das lädt rund 30.000 Karten aus etwa 135 englischen und 80 deutschen Sets (Stand Dezember 2026) und braucht etwa 4,5 GB. Einzelne Sets lassen sich nicht auswählen. Danach wieder `.\start.cmd` ausführen.
+
+- **Neues Set erschienen?** Denselben Befehl noch einmal ausführen. Es werden nur die fehlenden Karten geladen.
+- **Set fehlt?** Die Daten kommen von [TCGdex](https://tcgdex.dev/). Sets, für die dort Bilder fehlen, kann Pullticker nicht erkennen. Das betrifft vor allem Promokarten und einige Sondersets.
+
+**Preise:** Dafür musst du nichts einrichten. Pullticker lädt beim Start die Preisliste von Cardmarket und erneuert sie etwa einmal pro Woche. Ein Konto oder Schlüssel ist nicht nötig. Der Preis ist der Cardmarket-Trend der Karte. Sprache und Zustand deiner Karte berücksichtigt er nicht. Für englische Karten kommen nach und nach Einzelverkäufe und PSA-Werte von PokeInvest dazu.
+
+Was deine Packs gekostet haben, trägst du selbst oben auf der Seite unter **OBS** ein. Daraus berechnet Pullticker die Bilanz. Mehr dazu steht in der [README](../README.md#daten-und-preise).
+
+## 7. Mit OBS verbinden
 
 **In OBS**
 
@@ -74,7 +85,7 @@ Nach dem Passwort erscheinen die Namen deiner Quellen. Setze den Namen deiner Ka
 
 1. In der Szene unter „Quellen“ eine **Browserquelle** über dem Video hinzufügen.
 2. Als Adresse `http://127.0.0.1:8767/overlay` eintragen, Breite 1280, Höhe 720.
-3. Kaufpreis und Produkt auf der [OBS-Bedienseite](http://127.0.0.1:8767/?obs) eintragen und „Übernehmen“ drücken.
+3. Kaufpreis und Produkt im Browser unter `http://127.0.0.1:8767/?obs` eintragen und „Übernehmen“ drücken.
 
 ![Overlay über einem Beispielvideo](https://github.com/Muslix/Pullticker/releases/download/bilder/overlay.png)
 
@@ -87,8 +98,8 @@ Nach dem Passwort erscheinen die Namen deiner Quellen. Setze den Namen deiner Ka
 | `Der Befehl "py" ist entweder falsch geschrieben …` | uv fehlt oder das Fenster ist noch das alte. Schritt 1 ausführen und ein neues Fenster öffnen. |
 | Das Fenster schließt sich sofort | `setup.cmd` und `start.cmd` nicht doppelklicken, sondern in der PowerShell starten. Dann bleibt die Meldung stehen. |
 | Pullticker stürzt beim Start ab | Liegt der Ordner in einem Pfad mit Umlaut? Nach `C:\Pullticker` verschieben, den Unterordner `.venv` löschen und `.\setup.cmd` erneut ausführen. |
-| Die Seite lädt nicht | Das Fenster mit `.\start.cmd` muss geöffnet sein. |
-| Keine Karte wird erkannt | Gehört die Karte zu einem geladenen Set? Liegt sie groß und scharf im ausgewerteten Bereich? |
+| Die Seite lädt nicht | Die Adressen mit `127.0.0.1` gelten nur auf dem Rechner, auf dem Pullticker läuft. Das Fenster mit `.\start.cmd` muss geöffnet sein. |
+| Keine Karte wird erkannt | Gehört die Karte zu einem geladenen Set (Schritt 6)? Liegt sie groß und scharf im ausgewerteten Bereich? |
 | `Es konnte keine Verbindung hergestellt werden` | OBS starten und den WebSocket-Server aktivieren. |
 
 ## Aktualisieren und entfernen
