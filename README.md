@@ -128,4 +128,4 @@ Das HTTP-API akzeptiert ein vollständiges JPEG unter `POST /frame` mit `X-Playe
 
 ## Lizenz
 
-Pullticker von [Muslix](https://github.com/Muslix) steht unter [AGPL-3.0-only](LICENSE) mit [Hinweisen nach Abschnitt 7 und NVIDIA-Erlaubnis](NOTICE). [Beiträge](CONTRIBUTING.md). Quellcode gibt es in der Bedienseite unter „Über“. Das Projekt ist unabhängig von Nintendo und The Pokémon Company. Die Lizenz erfasst keine fremden Kartenbilder, Marken, Aufnahmen oder Preisbestände. Die Demo zeigt ausschließlich synthetische Daten.
+Pullticker von [Muslix](https://github.com/Muslix) steht unter [AGPL-3.0-only](LICENSE) mit [Hinweisen nach Abschnitt 7 und NVIDIA-Erlaubnis](NOTICE). [Beiträge](CONTRIBUTING.md). Quellcode gibt es in der Bedienseite unter „Über“. Das Projekt ist unabhängig von Nintendo und The Pokémon Company. Die Lizenz gilt nur für den Code. Kartenbilder, auch die auf den Screenshots, sowie Marken, fremde Aufnahmen und Preisdaten gehören ihren jeweiligen Rechteinhabern.

@@ -128,4 +128,4 @@ The HTTP API accepts a JPEG at `POST /frame` with `X-Player`, `X-Video-Time` in 
 
 ## License
 
-Pullticker by [Muslix](https://github.com/Muslix) is available under [AGPL-3.0-only](LICENSE) with [section 7 terms and NVIDIA permission](NOTICE). [Contributions](CONTRIBUTING.md). The About section offers the source code. This project is independent of Nintendo and The Pokémon Company. Third-party card artwork, trademarks, recordings and price datasets are outside the project license.
+Pullticker by [Muslix](https://github.com/Muslix) is available under [AGPL-3.0-only](LICENSE) with [section 7 terms and NVIDIA permission](NOTICE). [Contributions](CONTRIBUTING.md). The About section offers the source code. This project is independent of Nintendo and The Pokémon Company. The license covers the code only. Card artwork, including the cards in the screenshots, trademarks, third-party recordings and price data belong to their respective owners.
