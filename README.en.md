@@ -1,6 +1,6 @@
 # Pullticker
 
-[Deutsch](README.md) · [License](LICENSE) · [Notice](NOTICE) · [Commercial license](COMMERCIAL.md)
+[Deutsch](README.md) · [License](LICENSE) · [Notice](NOTICE)
 
 Pullticker recognizes Pokémon trading cards in an OBS source or a recording. The Python service confirms matches across frames, counts pulls and compares the estimated card value with the purchase cost. A transparent overlay shows the current card and the running balance.
 
@@ -117,4 +117,4 @@ The HTTP API accepts a JPEG at `POST /frame` with `X-Player`, `X-Video-Time` in 
 
 ## License
 
-Pullticker by [Muslix](https://github.com/Muslix) is available under [AGPL-3.0-only](LICENSE) with [section 7 terms and NVIDIA permission](NOTICE). [Contributions](CONTRIBUTING.md) · [Commercial license](COMMERCIAL.md). The About section offers the source code. This project is independent of Nintendo and The Pokémon Company. Third-party card artwork, trademarks, recordings and price datasets are outside the project license.
+Pullticker by [Muslix](https://github.com/Muslix) is available under [AGPL-3.0-only](LICENSE) with [section 7 terms and NVIDIA permission](NOTICE). [Contributions](CONTRIBUTING.md). The About section offers the source code. This project is independent of Nintendo and The Pokémon Company. Third-party card artwork, trademarks, recordings and price datasets are outside the project license.

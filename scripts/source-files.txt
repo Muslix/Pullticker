@@ -2,7 +2,6 @@
 .github/workflows/test.yml
 .gitignore
 .prettierrc
-COMMERCIAL.md
 CONTRIBUTING.md
 LICENSE
 Makefile

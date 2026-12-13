@@ -1,6 +1,6 @@
 # Pullticker
 
-[English](README.en.md) · [Lizenz](LICENSE) · [Hinweise](NOTICE) · [Kommerzielle Lizenz](COMMERCIAL.md)
+[English](README.en.md) · [Lizenz](LICENSE) · [Hinweise](NOTICE)
 
 Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen Aufnahme. Python bestätigt Treffer über mehrere Bilder, zählt Pulls und rechnet den Einkauf gegen den geschätzten Kartenwert. Das transparente Overlay zeigt die aktuelle Karte und die Bilanz.
 
@@ -117,4 +117,4 @@ Das HTTP-API akzeptiert ein vollständiges JPEG unter `POST /frame` mit `X-Playe
 
 ## Lizenz
 
-Pullticker von [Muslix](https://github.com/Muslix) steht unter [AGPL-3.0-only](LICENSE) mit [Hinweisen nach Abschnitt 7 und NVIDIA-Erlaubnis](NOTICE). [Beiträge](CONTRIBUTING.md) · [Kommerzielle Lizenz](COMMERCIAL.md). Quellcode gibt es in der Bedienseite unter „Über“. Das Projekt ist unabhängig von Nintendo und The Pokémon Company. Die Lizenz erfasst keine fremden Kartenbilder, Marken, Aufnahmen oder Preisbestände. Die Demo zeigt ausschließlich synthetische Daten.
+Pullticker von [Muslix](https://github.com/Muslix) steht unter [AGPL-3.0-only](LICENSE) mit [Hinweisen nach Abschnitt 7 und NVIDIA-Erlaubnis](NOTICE). [Beiträge](CONTRIBUTING.md). Quellcode gibt es in der Bedienseite unter „Über“. Das Projekt ist unabhängig von Nintendo und The Pokémon Company. Die Lizenz erfasst keine fremden Kartenbilder, Marken, Aufnahmen oder Preisbestände. Die Demo zeigt ausschließlich synthetische Daten.
