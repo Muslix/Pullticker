@@ -41,7 +41,7 @@ Keep the window open. Open [the demo overlay](http://127.0.0.1:8767/overlay?demo
 
 Open [Pullticker](http://127.0.0.1:8767) and select “English” at the top right if needed. Under “Local test”, select a video file and press play. The video stays on your computer. Start with English cards from 151 or Burning Shadows. For other cards, follow step 6 first.
 
-![Local test with a recognized card, its price and the balance](https://github.com/Muslix/Pullticker/releases/download/bilder/aufnahmetest.png)
+![Local test with a recognized card, its price and the balance](https://github.com/Muslix/Pullticker/releases/download/bilder/aufnahmetest-en.png)
 
 ## 6. Get cards and prices for your packs
 
@@ -90,7 +90,7 @@ Enter the purchase in the section where you show the cards and click “Apply”
 2. Set the URL to `http://127.0.0.1:8767/overlay`, width 1280, height 720.
 3. Enter the purchase on the OBS page and click “Apply”. Use `http://127.0.0.1:8767/overlay?lang=en` to force English in the overlay.
 
-![Overlay on a sample video](https://github.com/Muslix/Pullticker/releases/download/bilder/overlay.png)
+![Overlay on a sample video](https://github.com/Muslix/Pullticker/releases/download/bilder/overlay-en.png)
 
 <sub>Card artwork: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker is an independent project.</sub>
 
