@@ -99,7 +99,6 @@ class Market:
         self.revision = 0
         self.status = {"running": False, "errors": []}
         self.seed = local_data("sales")
-        self.base_ranks = local_data("ranks")
         self.feed = Feed()
         db = read_cache(cache)
         self.pending.update(db.get("pending", {}))
@@ -114,7 +113,7 @@ class Market:
             self.status["cardmarketCards"] = sum(
                 str(c["cmId"]) in db["guide"] for c in cards.values()
             )
-        ranks = live_rankings(cards, db["prices"], self.base_ranks, PI)
+        ranks = live_rankings(cards, db["prices"], PI)
         self.cards.update(cards)
         self.sales = sales
         self.prices = {k: v.copy() for k, v in db["prices"].items()}
@@ -191,6 +190,8 @@ class Market:
                 KeyError,
                 TypeError,
                 IndexError,
+                AttributeError,
+                OverflowError,
                 csv.Error,
             ) as err:
                 db["failed"][key] = now

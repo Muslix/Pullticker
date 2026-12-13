@@ -3,14 +3,14 @@
 import threading
 import unittest
 import uuid
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import cv2 as cv
 import numpy as np
 import requests
 
 from pullticker.engine import Engine
-from pullticker.server import Handler, ThreadingHTTPServer
+from pullticker.server import Handler, LocalServer, main
 from tests.fixtures import catalog_fixture
 
 
@@ -25,7 +25,7 @@ class LocalService(unittest.TestCase):
         )
         market.sales, market.pop, market.prices, market.ranks, market.status = {}, {}, {}, {}, {}
         market.revision = 1
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = LocalServer(("127.0.0.1", 0), Handler)
         self.server.engine = Engine(detector, market, ":memory:")
         self.addCleanup(self.server.engine.store.db.close)
         self.base = "http://127.0.0.1:" + str(self.server.server_port)
@@ -103,3 +103,24 @@ class LocalService(unittest.TestCase):
 
         export = self.client.get(self.base + "/prices.csv", timeout=3)
         self.assertTrue("Charizard ex;Glurak-ex" in export.content.decode("utf-8-sig"))
+
+    def test_wrong_host_never_reaches_session(self):
+        self.server.engine.action(self.key, {"op": "init"})
+        self.server.engine.action(self.key, {"op": "add", "id": "006", "t": 1})
+        for host in ("other.invalid", "127.0.0.1.invalid", "localhost:42"):
+            res = self.client.post(
+                self.base + "/session", headers={"Host": host}, json={"op": "clear"}, timeout=3
+            )
+            self.assertEqual(res.status_code, 403)
+        local = {"Host": f"localhost:{self.server.server_port}"}
+        res = self.client.get(self.base + "/state?player=" + self.key, headers=local, timeout=3)
+        self.assertEqual(res.json()["balance"]["count"], 1)
+
+    def test_duplicate_port_fails_before_engine_start(self):
+        with (
+            patch.dict("os.environ", {"PULLTICKER_PORT": str(self.server.server_port)}),
+            patch("pullticker.server.Engine") as engine,
+        ):
+            with self.assertRaisesRegex(SystemExit, "belegt"):
+                main()
+            engine.assert_not_called()

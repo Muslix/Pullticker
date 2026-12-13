@@ -56,3 +56,56 @@ class OBSBridge(unittest.TestCase):
             request.return_value = {"imageData": value}
             with self.assertRaises(ValueError):
                 bridge.screenshot(None, "Karten", 1280)
+
+    @patch("pullticker.obs_bridge.time.sleep")
+    @patch("pullticker.obs_bridge.time.monotonic_ns", return_value=125)
+    def test_screenshot_recovers(self, clock, sleep):
+        socket, http = Mock(), Mock()
+
+        def message(ok, comment):
+            data = dict(
+                requestId="125",
+                requestStatus=dict(result=ok, comment=comment),
+                responseData={"imageData": "data:image/jpg;base64,/9j/2Q=="},
+            )
+            return json.dumps(dict(op=7, d=data))
+
+        socket.recv.side_effect = [
+            message(False, "Failed to render"),
+            message(False, "not ready"),
+            message(True, ""),
+        ]
+        args = Mock(
+            source="Karten",
+            url="http://localhost",
+            player="obs",
+            width=720,
+            crop="full",
+            fps=10,
+            frames=1,
+        )
+        http.post.return_value.json.return_value = {"state": {"active": None}}
+        with patch("builtins.print"):
+            bridge.stream(socket, http, args)
+        self.assertEqual(socket.send.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+        http.post.assert_called_once()
+
+    def test_unknown_source_is_reported(self):
+        socket = Mock()
+        with patch("pullticker.obs_bridge.time.monotonic_ns", return_value=1):
+            socket.recv.return_value = json.dumps(
+                {
+                    "op": 7,
+                    "d": {
+                        "requestId": "1",
+                        "requestStatus": {
+                            "result": False,
+                            "code": 600,
+                            "comment": "source missing",
+                        },
+                    },
+                }
+            )
+            with self.assertRaisesRegex(ValueError, "source missing"):
+                bridge.stream(socket, Mock(), Mock(source="none", width=720))

@@ -199,14 +199,37 @@ class Prices(unittest.TestCase):
         self.assertEqual(merged["006"]["PSA 9"]["usd"], 12)
         self.assertNotIn("PSA 9", saved["006"])
 
-    def test_rankings_require_coverage(self):
+    def test_rankings_use_available_quotes(self):
         cards = {"006": self.card, "199": dict(self.card, id="199")}
-        seed = {"MEW": {"coverage": 2, "top": []}}
         quotes = {"006": {"PSA 10": dict(usd=50, asOf="2025-02-01")}}
         key = self.card["setKey"]
-        self.assertEqual(live_rankings(cards, quotes, seed, "source")[key], seed["MEW"])
+        self.assertEqual(live_rankings(cards, quotes, "source")[key]["coverage"], 1)
         quotes["199"] = {"PSA 10": dict(usd=200, asOf="2025-02-02")}
-        result = live_rankings(cards, quotes, seed, "source")[key]
+        result = live_rankings(cards, quotes, "source")[key]
         self.assertEqual([x["id"] for x in result["top"]], ["199", "006"])
         self.assertEqual(result["coverage"], 2)
         self.assertEqual(result["asOf"], "2025-02-02")
+
+    @patch.dict("os.environ", {"PULLTICKER_PRICE_TRANSPORT": "rest"}, clear=True)
+    def test_bad_field_does_not_block_queue(self):
+        now = 1750000000
+        self.db["checked"]["cm"] = now
+        m.publish(self.path, self.db)
+        cards = {"006": self.card, "007": dict(self.card, id="007", tcgId="999", number="007")}
+        market = m.Market(cards, self.path)
+        market.prioritize("006")
+        client = MagicMock()
+        response = client.get.return_value.__enter__.return_value
+        response.json.side_effect = [
+            dict(self.item, language=None),
+            dict(self.item, name="Charizard ex #7", tcgplayer_id="999"),
+        ]
+        with (
+            patch("pullticker.pricing.market.time.time", return_value=now),
+            self.assertLogs(level="WARNING"),
+        ):
+            market.update(client)
+        self.assertIn("pi:006", m.read_cache(self.path)["failed"])
+        with patch("pullticker.pricing.market.time.time", return_value=now + 10):
+            market.update(client)
+        self.assertEqual(market.sales["007"]["PSA 10"]["usd"], 50)

@@ -5,6 +5,7 @@ from unittest.mock import Mock
 
 import numpy as np
 
+from pullticker.recognition.multi import GlobalMatcher
 from pullticker.recognition.printcheck import read_number, unit
 from pullticker.recognition.tracking import Tracker, outline
 from tests.fixtures import texture
@@ -63,3 +64,35 @@ class Tests(unittest.TestCase):
         outline(q, photo(25)[2][2], None)
         self.assertEqual(q["quad"][0], [100, 56])
         self.assertFalse(q["allEdges"])
+
+
+class Reprints(unittest.TestCase):
+    def setUp(self):
+        self.matcher = GlobalMatcher.__new__(GlobalMatcher)
+        self.matcher.records = {
+            1: ["EN", "sv", "one", "one-1", "1", "Example"],
+            2: ["EN", "sv", "two", "two-2", "2", "Example"],
+        }
+        self.matcher.print_score = Mock(return_value=0)
+        self.matcher.footer_score = Mock(return_value=0)
+        self.matcher.same_art = Mock(return_value=True)
+        self.a, self.b = (90, 1), (88, 2)
+
+    def choose(self, selection=None):
+        return self.matcher.select_print(None, [self.a, self.b], selection)
+
+    def test_preference_only_breaks_real_ties(self):
+        self.assertIsNone(self.choose())
+        self.assertIsNone(self.choose("two-de"))
+        self.assertEqual(self.choose("two-en"), self.b)
+        self.matcher.same_art.return_value = False
+        self.assertIsNone(self.choose("two-en"))
+        self.b = (26, 2)
+        self.assertEqual(self.choose("two-en"), self.a)
+
+    def test_print_beats_wrong_purchase(self):
+        self.matcher.print_score.side_effect = [0.35, 0.86]
+        self.assertEqual(self.choose("one-en"), self.b)
+        self.matcher.print_score.side_effect = [0, 0]
+        self.matcher.footer_score.side_effect = [0.91, 0.62]
+        self.assertEqual(self.choose(), self.a)

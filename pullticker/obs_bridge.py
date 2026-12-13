@@ -41,6 +41,10 @@ def identify(socket, password):
         raise ValueError("OBS-Anmeldung fehlgeschlagen")
 
 
+class FrameUnavailable(ValueError):
+    """The source is temporarily unable to render a screenshot."""
+
+
 def request(socket, kind, **params):
     key = str(time.monotonic_ns())
     data = dict(requestType=kind, requestId=key, requestData=params)
@@ -51,7 +55,13 @@ def request(socket, kind, **params):
         raise ValueError("Unerwartete Antwort von OBS")
     status = result["requestStatus"]
     if not status["result"]:
-        raise ValueError(status.get("comment") or f"OBS-Fehler {status['code']}")
+        message = status.get("comment") or f"OBS-Fehler {status.get('code')}"
+        if kind == "GetSourceScreenshot" and (
+            status.get("code") in (207, 700)
+            or any(term in message.lower() for term in ("failed to render", "not ready"))
+        ):
+            raise FrameUnavailable(message)
+        raise ValueError(message)
     return result.get("responseData", {})
 
 
@@ -64,10 +74,19 @@ def screenshot(socket, source, width):
         imageWidth=width,
         imageCompressionQuality=92,
     )
-    header, _, encoded = data["imageData"].partition(",")
+    image = data.get("imageData") if isinstance(data, dict) else None
+    if not isinstance(image, str):
+        raise FrameUnavailable("OBS liefert kein Bild")
+    header, _, encoded = image.partition(",")
     if header not in ("data:image/jpg;base64", "data:image/jpeg;base64"):
-        raise ValueError("OBS liefert kein JPEG")
-    return base64.b64decode(encoded, validate=True)
+        raise FrameUnavailable("OBS liefert kein JPEG")
+    try:
+        jpeg = base64.b64decode(encoded, validate=True)
+    except ValueError as err:
+        raise FrameUnavailable("Ungültiges OBS-Bild") from err
+    if not jpeg.startswith(b"\xff\xd8") or not jpeg.endswith(b"\xff\xd9"):
+        raise FrameUnavailable("Unvollständiges OBS-Bild")
+    return jpeg
 
 
 def forward(session, url, player, crop, stamp, jpeg):
@@ -99,11 +118,21 @@ def stream(socket, session, args):
     times = []
     last = None
     start = time.monotonic()
-    count = 0
+    count = failures = 0
     while True:
         t = time.monotonic()
         stamp = time.time()
-        jpeg = screenshot(socket, args.source, args.width)
+        try:
+            jpeg = screenshot(socket, args.source, args.width)
+        except FrameUnavailable as err:
+            failures += 1
+            if failures == 1 or failures % 30 == 0:
+                print(f"OBS-Bild übersprungen ({err}). Neuer Versuch folgt.", file=sys.stderr)
+            if args.frames and failures >= 10:
+                raise
+            time.sleep(min(2, 2 ** min(failures - 1, 6) / args.fps))
+            continue
+        failures = 0
         ready = time.monotonic()
         result = forward(session, args.url, args.player, args.crop, stamp, jpeg)
         done = time.monotonic()

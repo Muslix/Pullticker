@@ -1,18 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
-// Read legacy browser data for a one-time import. Only the server writes the ledger.
-const storeKey =
-  playerKey !== inputName || linkMode
-    ? 'pullticker.' + playerKey + '.v1'
-    : live
-      ? 'pullticker.live.v1'
-      : mauzi
-        ? 'pullticker.mauzi.v1'
-        : burning
-          ? 'pullticker.bus.v1'
-          : 'pullticker.mew.v2'
-
-let db = readStored(null),
+let db = { events: [], manual: [], unknown: [], config: null },
   dataReady = false,
   serverBalance = null,
   serverProof = null
@@ -255,18 +243,18 @@ fetch('/catalog.json')
   .then((r) => r.json())
   .then(async (data) => {
     catalog = data
-    // Only send legacy data if the named server session is missing.
     const response = await fetch('/state?view=restore&player=' + playerKey, { cache: 'no-store' })
     if (!response.ok) throw Error('Sitzung · HTTP ' + response.status)
     const saved = await response.json()
     if (!saved) {
-      await command('init', { db: readStored(localStorage.getItem(storeKey)) })
+      await command('init')
     } else {
       applyState(saved, true)
     }
     await productsReady
     restoreProducts()
     dataReady = true
+    $('recording').disabled = false
     if (live) pollSource()
     drawArchive()
     drawRanks(busSource ? 'sm3-en' : 'sv03.5-en')
@@ -381,7 +369,7 @@ function drawRanks(code, id) {
   })
   const note = document.createElement('p'),
     link = document.createElement('a')
-  link.textContent = rank.url === 'https://www.pokeinvest.io' ? 'Prices by PokeInvest' : 'TCG Volt'
+  link.textContent = 'Prices by PokeInvest'
   if (rank.url.startsWith('https://')) link.href = rank.url
   link.target = '_blank'
   link.rel = 'noopener'

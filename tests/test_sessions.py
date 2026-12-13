@@ -96,3 +96,48 @@ class Persistence(unittest.TestCase):
             self.assertEqual(state["balance"], before["balance"])
             self.assertIsNone(self.engine.process(None, 8.2, self.key)["card"])
             self.assertEqual(self.engine.process(None, 8.3, self.key)["card"]["id"], "001")
+
+    def test_hit_status_survives_price_change_and_restart(self):
+        self.cards, _ = catalog_fixture()
+        self.start()
+        self.action("init")
+        card = self.cards["001"]
+        card.update(price=9.99, hit=False)
+        card["variants"]["Normal"] = 9.99
+        self.engine.process(None, 1, self.key)
+        confirmed = self.engine.process(None, 1.1, self.key)["state"]
+        self.assertEqual(confirmed["balance"]["worth"], 999)
+        card.update(price=10.01, hit=True)
+        card["variants"]["Normal"] = 10.01
+        for restart in (False, True):
+            if restart:
+                self.start()
+            state = self.engine.state(self.key)
+            self.assertFalse(state["events"][0]["hit"])
+            self.assertEqual(state["events"][0]["reason"], "Gezählt")
+            self.assertEqual(state["balance"]["worth"], 1001)
+            self.assertEqual(state["rows"], confirmed["rows"])
+
+    def test_recordings_are_separate_and_reopen(self):
+        self.action("init")
+        first = self.action("recording", fingerprint="a" * 48)
+        self.assertEqual(first["player"], self.key)
+        self.action("add", id="001", t=0)
+        self.start()
+        second = self.action("recording", fingerprint="b" * 48)
+        self.assertNotEqual(second["player"], self.key)
+        self.assertEqual(second["state"]["balance"]["count"], 0)
+        again = self.action("recording", fingerprint="a" * 48)
+        self.assertEqual(again["state"]["balance"]["count"], 1)
+        with self.assertRaises(ValueError):
+            self.action("recording", fingerprint="../bad")
+
+    def test_set_choice_is_per_session(self):
+        self.action("init")
+        self.action("config", config=dict(set="sv03.5-en", product="test", cost=3, packs=1, qty=1))
+        self.start()
+        self.engine.process(None, 1, self.key)
+        self.assertEqual(self.engine.detector.match.call_args.kwargs["preferred_set"], "sv03.5-en")
+        self.engine.action("another", {"op": "init"})
+        self.engine.process(None, 2, "another")
+        self.assertIsNone(self.engine.detector.match.call_args.kwargs["preferred_set"])

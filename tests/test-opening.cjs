@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
 const assert = require('node:assert/strict')
-const { html, readStored, balanceText, addSample, report, resultRows } = require('../web/view.js')
+const { html, balanceText, addSample, report, resultRows } = require('../web/view.js')
 assert.equal(html('<a "A&B">'), '&lt;a &quot;A&amp;B&quot;&gt;')
-assert.throws(() => readStored('{invalid'))
-assert.deepEqual(readStored(null).events, [])
 assert.match(
   balanceText({ difference: -250, count: 1, worth: 100, spent: 350, packs: 1 }, String),
   /-2.5/,

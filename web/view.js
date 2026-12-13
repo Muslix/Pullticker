@@ -5,13 +5,6 @@ function html(value) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
   return String(value ?? '').replace(/[&<>"']/g, (c) => entities[c])
 }
-function readStored(text) {
-  if (!text) return { events: [], manual: [], config: null }
-  const parsed = JSON.parse(text)
-  if (!parsed || !Array.isArray(parsed.events) || !Array.isArray(parsed.manual))
-    throw Error('Ungültige lokale Pulls')
-  return parsed
-}
 function balanceText(b, euro) {
   return (
     'Stapel ≈ ' +
@@ -96,7 +89,7 @@ function resultRows([x, y, total]) {
 }
 
 if (typeof module !== 'undefined')
-  module.exports = { html, readStored, balanceText, addSample, report, resultRows }
+  module.exports = { html, balanceText, addSample, report, resultRows }
 function saleText(sale) {
   const currency = sale.currency || 'USD'
   const value = sale[currency.toLowerCase()]

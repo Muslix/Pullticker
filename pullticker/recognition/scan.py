@@ -104,7 +104,7 @@ class Matcher(AcceleratedMatcher):
             raise ValueError("CUDA nearest-neighbour mismatch")
         return gpu
 
-    def detect(self, frame, geometry=False, checks=48, projective=False):
+    def detect(self, frame, geometry=False, checks=48, projective=False, preferred_set=None):
         pts, desc = self.frame_features(frame)
         if pts is None:
             return None

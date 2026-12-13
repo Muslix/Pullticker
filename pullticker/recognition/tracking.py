@@ -92,7 +92,7 @@ class Tracker:
     def __init__(self):
         self.state = OrderedDict()
 
-    def detect(self, matcher, key, t, gray, confirmed=None):
+    def detect(self, matcher, key, t, gray, confirmed=None, preferred_set=None):
         old = self.state.pop(key, None) if key else None
         if old and not 0 < t - old[0] <= 0.32:
             old = None
@@ -106,7 +106,9 @@ class Tracker:
             if result:
                 self.state[key] = (t, result[1], old[2])
                 return result, True
-        result = matcher.detect(gray, geometry=True, checks=24, projective=True)
+        result = matcher.detect(
+            gray, geometry=True, checks=24, projective=True, preferred_set=preferred_set
+        )
         if result and key:
             seed = anchor(t, gray, result) if old and old[1] == result[1] else None
             self.state[key] = (t, result[1], seed)

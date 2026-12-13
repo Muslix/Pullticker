@@ -6,8 +6,7 @@ const $ = (id) => document.getElementById(id),
 const params = new URLSearchParams(location.search),
   live = params.has('obs') || params.has('live'),
   linkMode = !live && params.has('links'),
-  mauzi = params.has('mauzi'),
-  burning = mauzi || params.has('burning')
+  burning = params.has('burning')
 const busSource = burning
 $(live ? 'obsBtn' : burning ? 'busBtn' : 'mewBtn').classList.add('chosen')
 if (live) {
@@ -210,13 +209,14 @@ const inputName = linkMode
     ? params.has('obs')
       ? 'obs'
       : 'live'
-    : mauzi
-      ? 'mauzi'
-      : burning
-        ? 'burning'
-        : 'opening'
-const playerKey = params.get('player') || inputName
-if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(playerKey)) throw Error('Ungültiger Sitzungsname')
+    : burning
+      ? 'burning'
+      : 'opening'
+const basePlayer = params.get('player') || inputName
+if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(basePlayer)) throw Error('Ungültiger Sitzungsname')
+const recording = params.get('recording')
+let playerKey =
+  !live && !linkMode && /^[a-f0-9]{48}$/.test(recording) ? 'file-' + recording : basePlayer
 const sampleTime = (t) => (live || linkMode ? Date.now() / 1000 : t)
 $('overlayLink').href = '/overlay?player=' + playerKey
 const source = busSource ? 'burning' : params.get('crop') || 'opening'
@@ -368,14 +368,49 @@ v.onseeking = () => {
 v.onseeked = () => scan()
 v.onpause = () => ($('state').textContent = 'Pause')
 v.onerror = () => ($('state').textContent = 'Aufnahme konnte nicht gelesen werden')
-$('recording').onchange = () => {
-  const file = $('recording').files[0]
-  if (!file || live) return
-  if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src)
+// Keep file names and bytes local. Sample the ends to distinguish repeated camera file names.
+async function recordingId(file) {
+  const identity = JSON.stringify([basePlayer, file.name, file.size, file.lastModified])
+  const sample = new Blob([identity, file.slice(0, 65536), file.slice(-65536)])
+  const digest = await crypto.subtle.digest('SHA-256', await sample.arrayBuffer())
+  return Array.from(new Uint8Array(digest, 0, 24), (n) => n.toString(16).padStart(2, '0')).join('')
+}
+$('recording').onchange = async () => {
+  const input = $('recording')
+  const file = input.files[0]
+  if (!file || live || linkMode || !dataReady) return
+  input.disabled = true
+  v.pause()
   reset()
-  if (dataReady) command('seek')
-  v.src = URL.createObjectURL(file)
-  $('state').textContent = 'Bereit'
+  try {
+    await serial(async () => {
+      const fingerprint = await recordingId(file)
+      const r = await fetch('/session', {
+        method: 'POST',
+        headers: { 'X-Player': basePlayer, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op: 'recording', fingerprint }),
+      })
+      if (!r.ok) throw Error('Aufnahme · HTTP ' + r.status)
+      const { player, state } = await r.json()
+      const url = new URL(location.href)
+      if (player === basePlayer) url.searchParams.delete('recording')
+      else url.searchParams.set('recording', fingerprint)
+      history.replaceState(null, '', url)
+      playerKey = player
+      $('overlayLink').href = '/overlay?player=' + playerKey
+      captures.clear()
+      applyState(state, true)
+      settings.reset()
+      restoreProducts()
+      if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src)
+      v.src = URL.createObjectURL(file)
+      $('state').textContent = 'Bereit'
+    })
+  } catch {
+    $('state').textContent = 'Aufnahme konnte nicht geöffnet werden'
+  } finally {
+    input.disabled = false
+  }
 }
 $('speed').onchange = (e) => (v.playbackRate = +e.target.value)
 $('full').onclick = () =>

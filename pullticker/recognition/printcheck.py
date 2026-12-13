@@ -136,22 +136,28 @@ def verify(original, card, result, ref):
     header = cv.warpPerspective(gray, transform, (230, 58), flags=flags)
     title, _, _ = locate(band(header), band(ref[:58, :230])[14:48, 52:184], 52, 14, 7)
     out = {"title": round(title, 3)}
-    sid = card["code"]
-    bank = templates(card.get("lang", "EN"), sid)
+    out.update(
+        footer_reading(gray, transform, card.get("lang", "EN"), card["code"], card["number"])
+    )
+    return out
+
+
+def footer_reading(gray, transform, lang, sid, label):
+    """Compare set symbol and collector number in the registered card footer."""
+    bank = templates(lang, sid)
     if not bank:
-        return out
-    label = str(card["number"])
+        return {}
+    flags = cv.INTER_LINEAR | cv.WARP_INVERSE_MAP
     try:
         idx = next(i for i, s in enumerate(bank[0]) if int(s) == int(label))
     except (StopIteration, ValueError):
-        return out
+        return {}
     foot = transform @ np.float64([[0.5, 0, 0], [0, 0.5, 367], [0, 0, 1]])
     x = bank[1][0][0]
     # Keep background outside the image from becoming a matching character.
     corner = np.float32([[[min(x, bank[1][1][0]) - 5, 25], [max(x + 42, bank[1][1][0] + 35), 70]]])
     pos = cv.perspectiveTransform(corner, foot)[0]
     if not ((pos >= 0).all() and (pos < [gray.shape[1], gray.shape[0]]).all()):
-        return out
+        return {}
     footer = cv.warpPerspective(gray, foot, (600, 92), flags=flags)
-    out.update(read_number(band(footer), bank, idx))
-    return out
+    return read_number(band(footer), bank, idx)

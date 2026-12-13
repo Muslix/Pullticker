@@ -3,6 +3,7 @@
 """No web dependencies. An embedding supplies frames and a monotonic media time."""
 
 import json
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -53,13 +54,31 @@ class Engine:
         with self.lock:
             return self.session(key).snapshot()
 
+    def recording(self, key, fingerprint):
+        """Keep the first recording in its prepared session and isolate subsequent files."""
+        if not isinstance(fingerprint, str) or not re.fullmatch("[a-f0-9]{48}", fingerprint):
+            raise ValueError("Ungültige Aufnahme")
+        session = self.session(key, create=True)
+        if session.recording and session.recording != fingerprint:
+            key = "file-" + fingerprint
+            session = self.session(key, create=True)
+        if session.recording and session.recording != fingerprint:
+            raise ValueError("Diese Sitzung gehört zu einer anderen Aufnahme")
+        self.detector.reset(key)
+        session.opening.reset()
+        session.recording = fingerprint
+        self.save(key, session)
+        return dict(player=key, state=session.snapshot())
+
     def action(self, key, command):
         with self.lock:
             op = command["op"]
+            if op == "recording":
+                return self.recording(key, command["fingerprint"])
             session = self.session(key, create=op == "init")
             if op == "init" and session.version:
                 return session.snapshot()
-            if op in ("init", "clear", "seek"):
+            if op in ("init", "clear", "seek", "config"):
                 self.detector.reset(key)
             session.opening.action(command)
             if op != "seek":
@@ -81,7 +100,13 @@ class Engine:
                 if session.idle() or t < opening.last:
                     self.detector.reset(key)
                     opening.reset()
-                observation = self.detector.match(frame, key, t, opening.active or "-")
+                observation = self.detector.match(
+                    frame,
+                    key,
+                    t,
+                    opening.active or "-",
+                    preferred_set=(opening.config or {}).get("set"),
+                )
                 previous = opening.active
                 result = opening.feed(t, observation)
                 session.last_frame = time.monotonic()

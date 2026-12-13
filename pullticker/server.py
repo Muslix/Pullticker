@@ -2,13 +2,15 @@
 # Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
 """Loopback HTTP adapter. Importing this module never starts the service."""
 
+import errno
 import gzip
 import json
 import logging
 import os
 import re
+import socket
 import threading
-import time
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -28,9 +30,33 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
 
 
+class LocalServer(ThreadingHTTPServer):
+    # Windows SO_REUSEADDR permits two listeners on the same address.
+    allow_reuse_address = os.name != "nt"
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        hosts = self.headers.get_all("Host", [])
+        port = self.server.server_port
+        allowed = {f"{host}:{port}" for host in ("127.0.0.1", "localhost")}
+        if port == 80:
+            allowed.update(("127.0.0.1", "localhost"))
+        if len(hosts) != 1 or hosts[0].lower() not in allowed:
+            self.send_error(403, "Invalid local Host")
+            return False
+        return True
 
     def log_message(self, *args):
         pass
@@ -246,33 +272,42 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(result)
 
 
-def serve(engine, port, wait=False):
-    for attempt in range(180 if wait else 1):
-        try:
-            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-            server.engine = engine
-            break
-        except OSError as err:
-            if not wait or err.errno != 98:
-                raise
-            time.sleep(1)
-    else:
-        print(f"Port {port} still occupied", flush=True)
-        return
-    print(f"http://127.0.0.1:{port}", flush=True)
+def bind(port):
+    try:
+        return LocalServer(("127.0.0.1", port), Handler)
+    except OSError as err:
+        if err.errno not in (errno.EADDRINUSE, errno.EACCES) and getattr(
+            err, "winerror", None
+        ) not in (10048, 10013):
+            raise
+        raise SystemExit(
+            f"Port {port} ist bereits belegt oder gesperrt. Läuft Pullticker schon?"
+        ) from err
+
+
+def serve(server, engine):
+    server.engine = engine
+    print(f"http://127.0.0.1:{server.server_port}", flush=True)
     server.serve_forever()
 
 
 def main():
     logging.basicConfig(level=logging.INFO)
-    engine = Engine(db_path=os.getenv("PULLTICKER_DB", DATA / "sessions/openings.sqlite3"))
-    if os.getenv("PULLTICKER_REFRESH", "1") != "0":
-        engine.market.start()
     port = int(os.environ.get("PULLTICKER_PORT", "8767"))
-    for alias in os.getenv("PULLTICKER_ALIASES", "").split(","):
-        if alias:
-            threading.Thread(target=serve, args=(engine, int(alias), True), daemon=True).start()
-    serve(engine, port)
+    # Reserve the port before touching the database, GPU or provider quotas.
+    with ExitStack() as stack:
+        server = stack.enter_context(bind(port))
+        aliases = [
+            stack.enter_context(bind(int(alias)))
+            for alias in os.getenv("PULLTICKER_ALIASES", "").split(",")
+            if alias
+        ]
+        engine = Engine(db_path=os.getenv("PULLTICKER_DB", DATA / "sessions/openings.sqlite3"))
+        if os.getenv("PULLTICKER_REFRESH", "1") != "0":
+            engine.market.start()
+        for alias in aliases:
+            threading.Thread(target=serve, args=(alias, engine), daemon=True).start()
+        serve(server, engine)
 
 
 if __name__ == "__main__":

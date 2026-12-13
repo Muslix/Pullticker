@@ -20,12 +20,11 @@ const base = 'http://127.0.0.1:' + (process.env.PULLTICKER_PORT || 8767)
     page.on('console', (m) => {
       if (m.type() === 'error') console.log(m.text())
     })
-    await page.addInitScript((name) => {
-      localStorage.setItem(
-        'pullticker.' + name + '.v1',
-        JSON.stringify({ events: [{ id: 'missing', t: 0 }], manual: [] }),
-      )
-    }, run)
+    const seed = await page.request.post(base + '/session', {
+      headers: { 'X-Player': run },
+      data: { op: 'init', db: { events: [{ id: 'missing', t: 0 }], manual: [] } },
+    })
+    assert.ok(seed.ok())
     await page.goto(base + '/?burning&player=' + run, { waitUntil: 'domcontentloaded' })
     await page.waitForFunction(() => dataReady && !!roi && !!document.querySelector('#addCard').value)
     assert.match(await page.textContent('#missing'), /1 gespeicherte/)
@@ -52,6 +51,36 @@ const base = 'http://127.0.0.1:' + (process.env.PULLTICKER_PORT || 8767)
     assert.equal(await page.locator('#overlayLink').evaluate((el) => el.href), overlayURL)
     assert.equal(await page.evaluate(() => Number($('cost').value)), 32.5)
     assert.match(await page.textContent('#missing'), /1 gespeicherte/)
+    // Two local test recordings must never share an opening. No private media needed.
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 128
+      const stream = canvas.captureStream(10)
+      const recorder = new MediaRecorder(stream)
+      const parts = []
+      const stopped = new Promise((resolve) => (recorder.onstop = resolve))
+      recorder.ondataavailable = (event) => parts.push(event.data)
+      recorder.start()
+      canvas.getContext('2d').fillRect(5, 5, 80, 80)
+      await new Promise((resolve) => setTimeout(resolve, 250))
+      recorder.stop()
+      await stopped
+      stream.getTracks().forEach((track) => track.stop())
+      window.pick = async (name) => {
+        const files = new DataTransfer()
+        files.items.add(new File(parts, name, { type: 'video/webm', lastModified: 1 }))
+        $('recording').files = files.files
+        await $('recording').onchange()
+        return [playerKey, serverBalance.count, serverBalance.spent, $('overlayLink').href]
+      }
+    })
+    const first = await page.evaluate(() => pick('a.webm'))
+    assert.deepEqual(first, [run, 1, 3250, overlayURL])
+    const second = await page.evaluate(() => pick('b.webm'))
+    assert.notEqual(second[0], run)
+    assert.deepEqual(second.slice(1, 3), [0, null])
+    assert.notEqual(second[3], overlayURL)
+    assert.deepEqual(await page.evaluate(() => pick('a.webm')), first)
     await page.goto(base + '/?obs&player=obs-' + run, { waitUntil: 'domcontentloaded' })
     await page.waitForFunction(() => dataReady)
     await page.click('#add')

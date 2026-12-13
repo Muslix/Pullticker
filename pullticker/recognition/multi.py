@@ -10,6 +10,7 @@ import numpy as np
 from pullticker.cards.build_index import STRIDE, read
 from pullticker.cards.catalog import index_rows, number
 from pullticker.cards.library import path, root
+from pullticker.recognition.printcheck import footer_reading
 from pullticker.recognition.scan import AcceleratedMatcher, refine
 
 
@@ -18,11 +19,11 @@ class GlobalMatcher(AcceleratedMatcher):
         self.refs = index_rows()
         self.groups = defaultdict(list)
         self.paths = {}
-        self.card_ids = {}
+        self.records = {}
         for i, r in enumerate(self.refs):
             self.groups[r[3]].append(i)
             self.paths[number(r)] = path(r)
-            self.card_ids[number(r)] = r[3]
+            self.records[number(r)] = r
         self.index = fa.read_index(str(root / "cards.faiss"))
         fa.extract_index_ivf(self.index).nprobe = 5
 
@@ -87,7 +88,73 @@ class GlobalMatcher(AcceleratedMatcher):
     def transposed(self, i):
         return self.reference(i)[1].T.copy()
 
-    def detect(self, frame, geometry=True, checks=None, projective=True):
+    @lru_cache(maxsize=256)
+    def same_art(self, first, second):
+        # Distinguish genuine reprints from unrelated cards with the same name.
+        a = self.print_band(first)[60:192, 34:266]
+        b = self.print_band(second)[68:184, 42:258]
+        return cv.matchTemplate(a, b, cv.TM_CCOEFF_NORMED).max() >= 0.65
+
+    def print_score(self, frame, match):
+        _, num, matrix, h = refine(match, True)
+        lang, _, sid, _, label = self.records[num][:5]
+        transform = h if h is not None else np.vstack([matrix, [0, 0, 1]])
+        reading = footer_reading(frame, transform, lang, sid, label)
+        symbol, digits = reading.get("symbol", 0), reading.get("expected", 0)
+        if symbol < 0.55 or digits < 0.48:
+            return 0
+        return (symbol + digits) / 2
+
+    def footer_score(self, frame, match):
+        # A combined crop also works on sets without an OCR template bank.
+        _, num, matrix, h = refine(match, True)
+        era = self.records[num][1]
+        x = 223 if era == "xy" or era.startswith(("base", "gym", "neo", "lc")) else 10
+        transform = h if h is not None else np.vstack([matrix, [0, 0, 1]])
+        transform = transform @ np.float64([[1, 0, x - 6], [0, 1, 374], [0, 0, 1]])
+        patch = cv.warpPerspective(
+            frame, transform, (77, 33), flags=cv.INTER_LINEAR | cv.WARP_INVERSE_MAP
+        )
+        expected = self.print_band(num)[380:401, x : x + 65]
+        if expected.std() < 3:
+            return 0
+        return float(cv.matchTemplate(self.band(patch), expected, cv.TM_CCOEFF_NORMED).max())
+
+    def select_print(self, frame, scores, preferred_set):
+        """Use a saved purchase only to break ties between plausible reprints."""
+        top = scores[0]
+        lang, _, _, cid, _, name = self.records[top[1]][:6]
+        candidates = [top]
+        close = set()
+        for other in scores[1:]:
+            if other[0] < top[0] * 0.70:
+                break
+            row = self.records[other[1]]
+            if row[3] == cid:
+                continue
+            if top[0] - other[0] < max(3, top[0] * 0.075):
+                close.add(row[3])
+            if row[0] == lang and row[5] == name and self.same_art(top[1], other[1]):
+                candidates.append(other)
+        if close - {self.records[s[1]][3] for s in candidates}:
+            return None
+        if len(candidates) == 1:
+            return top
+        for evaluate, threshold in ((self.print_score, 0.63), (self.footer_score, 0.70)):
+            evidence = sorted(
+                ((evaluate(frame, s), i) for i, s in enumerate(candidates)), reverse=True
+            )
+            strength, index = evidence[0]
+            if strength >= threshold and strength - evidence[1][0] >= 0.045:
+                return candidates[index]
+        selected = [
+            s for s in candidates if self.records[s[1]][2] + "-" + lang.lower() == preferred_set
+        ]
+        if len(selected) == 1:
+            return selected[0]
+        return None if close else top
+
+    def detect(self, frame, geometry=True, checks=None, projective=True, preferred_set=None):
         pts, d = self.frame_features(frame)
         if pts is None:
             return
@@ -154,14 +221,11 @@ class GlobalMatcher(AcceleratedMatcher):
         if not scores:
             return
         scores.sort(key=lambda s: -s[0])
-        best = scores[0]
-        same = [s for s in scores if self.card_ids[s[1]] == self.card_ids[best[1]]]
-        if any(
-            self.card_ids[s[1]] != self.card_ids[best[1]]
-            and best[0] - s[0] < max(3, best[0] * 0.075)
-            for s in scores
-        ):
+        best = self.select_print(frame, scores, preferred_set)
+        if best is None:
             return
+        cid = self.records[best[1]][3]
+        same = [s for s in scores if self.records[s[1]][3] == cid]
         if len(same) == 2 and same[1][0] >= 0.60 * best[0]:
             best = self.language(frame, same)
             if best is None:

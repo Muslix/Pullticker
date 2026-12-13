@@ -43,6 +43,14 @@ class OpeningTests(unittest.TestCase):
         self.assertTrue(all(c["hit"] for c in normal_ex))
         self.assertTrue(self.cards["BUS-025"]["hit"])
 
+    def test_older_counted_event_keeps_its_place(self):
+        cards, _ = catalog_fixture()
+        cards["001"].update(hit=True, price=10.01)
+        opening = Opening(cards)
+        opening.restore({"events": [{"id": "001", "t": 1, "reason": "Gezählt"}]})
+        self.assertEqual(opening.snapshot()["balance"]["count"], 1)
+        self.assertFalse(opening.events[0]["hit"])
+
     def test_independent_and_expiry(self):
         self.assertIsNone(self.feed(0)["card"])
         self.assertIsNone(self.feed(0.1, flow=True)["card"])

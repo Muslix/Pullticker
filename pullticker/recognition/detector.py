@@ -32,11 +32,11 @@ class Detector:
         self.tracker.state.pop(key, None)
         track(key, 0, None, None, None)
 
-    def match(self, original, key, t, confirmed=None):
+    def match(self, original, key, t, confirmed=None, preferred_set=None):
         frame = cv.resize(original, (556, 540), interpolation=cv.INTER_AREA)
         img = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
         locked = None if confirmed is None else self.lookup.get(confirmed, False)
-        result, flow = self.tracker.detect(self.matcher, key, t, img, locked)
+        result, flow = self.tracker.detect(self.matcher, key, t, img, locked, preferred_set)
         score, num, matrix, h = result or (0, None, None, None)
         card = self.cards.get(catalog.player_id(num))
         mew = card and card["setKey"] == "sv03.5-en"

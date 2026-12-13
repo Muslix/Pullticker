@@ -44,7 +44,10 @@ def sync(directory, sid):
     api = "https://api.tcgdex.net/v2/"
     directory.mkdir(exist_ok=True, parents=True)
     for lang in ("de", "en"):
-        fetch(api + lang + "/sets/" + sid, directory / (lang + ".json"))
+        file = directory / (lang + ".json")
+        fetch(api + lang + "/sets/" + sid, file)
+        if not file.is_file():
+            raise RuntimeError(f"{sid}: {file.name} fehlt. Setup erneut ausführen.")
     images = directory / "en"
     images.mkdir(exist_ok=True)
 

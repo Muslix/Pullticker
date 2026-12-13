@@ -25,6 +25,7 @@ class Session:
     version: int = 0
     saved: str = ""
     last_frame: float | None = None
+    recording: str | None = None
 
     def idle(self):
         return self.last_frame is not None and time.monotonic() - self.last_frame >= IDLE_SECONDS
@@ -61,15 +62,18 @@ class SessionStore:
                 raise ValueError("Ungültige Sitzungsdaten")
             opening.restore(data)
             opening.snapshot()  # Recompute pack numbers before the first manual edit.
-            return Session(opening, row[0], row[1])
+            return Session(opening, row[0], row[1], recording=data.get("recording"))
         if not create:
             raise MissingSession(name)
         return Session(opening)
 
     def save(self, name, session):
         opening = session.opening
+        payload = {k: getattr(opening, k) for k in ("events", "manual", "unknown", "config")}
+        if session.recording:
+            payload["recording"] = session.recording
         data = json.dumps(
-            {k: getattr(opening, k) for k in ("events", "manual", "unknown", "config")},
+            payload,
             separators=(",", ":"),
             ensure_ascii=False,
             allow_nan=False,

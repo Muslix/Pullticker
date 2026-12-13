@@ -61,18 +61,23 @@ def matching(card, item):
     """TCGplayer product alone can describe several languages and prints."""
     if card["lang"] != "EN" or not card["tcgId"] or str(item.get("tcgplayer_id")) != card["tcgId"]:
         return False
+    if not isinstance(item.get("language", "english"), str):
+        raise ValueError("Ungültige Produktsprache")
     if item.get("language", "english").lower() != "english":
         return False
     if any(
-        item.get(k, "").lower() == "true" for k in ("reverse_holo", "shadowless", "first_edition")
+        str(item.get(k, "")).lower() == "true"
+        for k in ("reverse_holo", "shadowless", "first_edition")
     ):
         return False
     if item.get("printing"):
         return False
-    name, separator, no = item.get("name", "").rpartition("#")
+    if not isinstance(item.get("name"), str):
+        raise ValueError("Ungültiger Produktname")
+    name, separator, no = item["name"].rpartition("#")
     if not separator:
         name, no = item.get("name", ""), item.get("number", "")
-    no = no.split("/")[0].strip()
+    no = str(no).split("/")[0].strip()
     if not no or no.lstrip("0") != card["number"].lstrip("0") or "[" in name:
         return False
     if any(

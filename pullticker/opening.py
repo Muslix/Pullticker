@@ -12,7 +12,7 @@ def cents(n):
     return int((Decimal(str(n)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def classify(events, cards):
+def classify(events):
     pack = 0
     seen = set()
     ordinary = set()
@@ -20,7 +20,7 @@ def classify(events, cards):
     special = False
 
     def regular(row):
-        return not cards[row["id"]]["hit"]
+        return not row["hit"]
 
     for i, row in enumerate(events):
         nxt = events[i + 1] if i + 1 < len(events) else None
@@ -153,6 +153,7 @@ class Opening:
         options = card["variants"]
         return dict(
             id=key,
+            hit=bool(card["hit"]),
             t=t,
             end=t,
             key=str(uuid.uuid4()),
@@ -164,6 +165,7 @@ class Opening:
         cfg = config(data["config"]) if data.get("config") else None
         events, manual, unknown = [], [], []
         used = set()
+        previously_counted = set()
         for source in ("events", "manual", "unknown"):
             for old in data.get(source, []):
                 if not isinstance(old, dict):
@@ -174,10 +176,16 @@ class Opening:
                         unknown.append(old)
                         continue
                     row = self.new(key, seconds(old["t"]), old.get("variant"))
+                    if isinstance(old.get("hit"), bool):
+                        row["hit"] = old["hit"]
+                    elif old.get("reason") == "Vergleich / Rückblick":
+                        row["hit"] = True
                     row["end"] = max(row["t"], seconds(old.get("end", row["t"])))
                     if old.get("key") and old["key"] not in used:
                         row["key"] = str(uuid.UUID(old["key"]))
                     used.add(row["key"])
+                    if "hit" not in old and old.get("reason") == "Gezählt":
+                        previously_counted.add(row["key"])
                     for field in ("removed", "override", "optical", "spectral", "supported"):
                         if field in old:
                             row[field] = bool(old[field])
@@ -191,6 +199,13 @@ class Opening:
                 except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
                     unknown.append(old)
         self.events = sorted(events, key=lambda e: e["t"])
+        # Older ledgers stored the decision but not the price-based hit flag.
+        # Preserve evidence that a row already counted before the price changed.
+        if previously_counted:
+            classify(self.events)
+            for row in self.events:
+                if row["key"] in previously_counted and row["reason"] == "Vergleich / Rückblick":
+                    row["hit"] = False
         self.manual, self.unknown, self.config = manual, unknown, cfg
         self.reset()
 
@@ -229,7 +244,7 @@ class Opening:
         return self.snapshot()
 
     def snapshot(self):
-        classify(self.events, self.cards)
+        classify(self.events)
         counted = [
             e for e in self.events if not e.get("removed") and e["reason"] == "Gezählt"
         ] + self.manual
@@ -250,7 +265,7 @@ class Opening:
                 name=c["name"],
                 number=c["number"],
                 variant=variant,
-                hit=c["hit"],
+                hit=self.current["hit"],
                 cents=None if value is None else cents(value),
             )
         return dict(
@@ -294,7 +309,7 @@ class Opening:
             self.events.sort(key=lambda e: e["t"])
         self.shown = t
         self.active = key
-        classify(self.events, self.cards)
+        classify(self.events)
         row = self.current
         self.notice = (
             "Entfernt"
