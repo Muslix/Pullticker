@@ -6,9 +6,13 @@ Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen
 
 ![Screenshot der Testseite: Pikachu ist erkannt und eingerahmt, daneben stehen Preis, Hit und Bilanz](https://github.com/Muslix/Pullticker/releases/download/bilder/aufnahmetest.png)
 
-| Overlay über dem Video | Bedienseite mit den gezählten Pulls |
-| --- | --- |
-| ![Das Overlay zählt während des Openings Karten, Wert und Bilanz mit](https://github.com/Muslix/Pullticker/releases/download/bilder/opening.gif) | ![Screenshot der OBS-Bedienseite mit Einkauf, Bilanz und den letzten Pulls](https://github.com/Muslix/Pullticker/releases/download/bilder/bedienseite.png) |
+**Overlay über dem Video**
+
+![Das Overlay zählt während des Openings Karten, Wert und Bilanz mit](https://github.com/Muslix/Pullticker/releases/download/bilder/opening.gif)
+
+**Bedienseite mit den gezählten Pulls**
+
+![Screenshot der OBS-Bedienseite mit Einkauf, Bilanz und den letzten Pulls](https://github.com/Muslix/Pullticker/releases/download/bilder/bedienseite.png)
 
 <sub>Screenshots der laufenden App. Das Video ist nachgestellt, Erkennung und Preise sind echt (Cardmarket-Trend vom 12.12.2026). Kartenmotive: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker ist ein unabhängiges Projekt und weder mit diesen Unternehmen verbunden noch von ihnen unterstützt.</sub>
 
