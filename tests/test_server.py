@@ -10,6 +10,7 @@ import numpy as np
 import requests
 
 from pullticker.engine import Engine
+from pullticker.obs_control import ObsControl
 from pullticker.server import Handler, LocalServer, main
 from tests.fixtures import catalog_fixture
 
@@ -60,6 +61,46 @@ class LocalService(unittest.TestCase):
         compact = self.client.get(url.replace("restore", "overlay"), timeout=3).json()
         self.assertEqual(set(compact), {"balance", "display"})
         self.assertEqual(compact["balance"], restored["balance"])
+
+    @patch("pullticker.obs_bridge.connection")
+    @patch("pullticker.obs_bridge.inputs", return_value=["Kamera"])
+    @patch("pullticker.obs_bridge.run")
+    def test_managed_obs(self, run, inputs, connection):
+        self.server.obs = control = ObsControl(self.server.server_port)
+        started = threading.Event()
+
+        def capture(args, password, stop, status):
+            status("running")
+            started.set()
+            stop.wait(3)
+
+        run.side_effect = capture
+
+        def send(op, **data):
+            return self.client.post(
+                self.base + "/obs",
+                headers={"Origin": self.base},
+                json={"op": op, **data},
+                timeout=3,
+            ).json()
+
+        self.assertEqual(
+            self.client.post(self.base + "/obs", json={"op": "list"}, timeout=3).status_code, 403
+        )
+        connection.assert_not_called()
+        self.assertEqual(send("list", password="test"), {"sources": ["Kamera"]})
+        args = dict(source="Kamera", crop="full", password="test")
+        send("start", **args)
+        self.addCleanup(control.stop.set)
+        self.assertTrue(started.wait(1))
+        self.assertEqual(control.state(self.key), {"source": "Kamera", "status": "running"})
+        self.assertEqual(control.state("other"), {"status": "idle"})
+        self.assertEqual(send("start", **args)["status"], "busy")
+        self.assertEqual(run.call_args.args[0].player, self.key)
+        self.assertEqual(run.call_args.args[0].url, self.base)
+        send("stop")
+        control.thread.join(1)
+        self.assertEqual(control.state(self.key)["status"], "idle")
 
     def test_backend(self):
         self.assertEqual(

@@ -141,12 +141,29 @@ class Opening:
         self.reset()
 
     def reset(self):
+        self.recent = deque(maxlen=2)
         self.pending = deque(maxlen=6)
         self.pool = deque(maxlen=60)
         self.current = None
         self.active = None
         self.shown = self.seen = self.last = -2
         self.notice = ""
+
+    def preferred_set(self, t):
+        """Break reprint ties only within a continuous run of the same pack."""
+        if self.config:
+            return self.config["set"]
+        if len(self.recent) < 2:
+            return None
+        a, b = self.recent
+        if not (0 <= t - self.seen <= 1.2 and 0 <= t - a["t"] < 4):
+            return None
+        if a["id"] == b["id"] or a["pack"] != b["pack"]:
+            return None
+        if any(e["hit"] or e.get("removed") or e["reason"] != "Gezählt" for e in (a, b)):
+            return None
+        first, second = (self.cards[e["id"]]["setKey"] for e in (a, b))
+        return first if first == second else None
 
     def new(self, key, t, variant=None):
         card = self.cards[key]
@@ -263,6 +280,7 @@ class Opening:
                 setName=c["setName"],
                 lang=c["lang"],
                 name=c["name"],
+                original=c["original"],
                 number=c["number"],
                 variant=variant,
                 hit=self.current["hit"],
@@ -307,6 +325,7 @@ class Opening:
             self.current = self.new(key, t)
             self.events.append(self.current)
             self.events.sort(key=lambda e: e["t"])
+        self.recent.append(self.current)
         self.shown = t
         self.active = key
         classify(self.events)

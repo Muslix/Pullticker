@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
+const linkText = typeof module === 'undefined' ? translate : require('./i18n.js').translate
 /* Only generate official player URLs from a supported ID. Never fetch a pasted URL on the server. */
 function videoTarget(text, parent) {
   const clean = text.trim()
   const u = new URL(clean.includes('://') ? clean : 'https://' + clean)
   if (u.protocol !== 'https:' || u.username || u.password || u.port)
-    throw Error('Bitte einen HTTPS-Link ohne Zugangsdaten einfügen.')
+    throw Error(
+      linkText(
+        'Bitte einen HTTPS-Link ohne Zugangsdaten einfügen.',
+        'Paste an HTTPS link without credentials.',
+      ),
+    )
   const host = u.hostname
   const path = u.pathname.split('/').filter(Boolean)
   const youtube = [
@@ -25,7 +31,12 @@ function videoTarget(text, parent) {
             ? path[1]
             : null
     if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id))
-      throw Error('Bitte den Link zu einem einzelnen YouTube-Video einfügen.')
+      throw Error(
+        linkText(
+          'Bitte den Link zu einem einzelnen YouTube-Video einfügen.',
+          'Paste a link to a single YouTube video.',
+        ),
+      )
     const embed = new URL('https://www.youtube-nocookie.com/embed/' + id)
     const original = new URL('https://www.youtube.com/watch?v=' + id)
     const time = (u.searchParams.get('t') || u.searchParams.get('start') || '').match(
@@ -63,9 +74,17 @@ function videoTarget(text, parent) {
     ) {
       embed.searchParams.set('channel', path[0])
       original = 'https://www.twitch.tv/' + path[0]
-    } else throw Error('Bitte einen Twitch-Kanal, ein Video oder einen Clip einfügen.')
+    } else
+      throw Error(
+        linkText(
+          'Bitte einen Twitch-Kanal, ein Video oder einen Clip einfügen.',
+          'Paste a Twitch channel, video or clip.',
+        ),
+      )
     return { embed: embed.href, original, platform: 'Twitch' }
   }
-  throw Error('Unterstützt werden YouTube- und Twitch-Links.')
+  throw Error(
+    linkText('Unterstützt werden YouTube- und Twitch-Links.', 'YouTube and Twitch links are supported.'),
+  )
 }
 if (typeof module !== 'undefined') module.exports = { videoTarget }

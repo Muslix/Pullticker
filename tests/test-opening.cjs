@@ -49,3 +49,16 @@ for (const url of [
 ]) {
   assert.throws(() => parse(url))
 }
+const { chooseLanguage } = require('../web/i18n.js')
+assert.equal(chooseLanguage(null, null, 'de-CH'), 'de')
+assert.equal(chooseLanguage(null, null, 'en-US'), 'en')
+assert.equal(chooseLanguage(null, 'de', 'en-US'), 'de')
+assert.equal(chooseLanguage('en', 'de', 'de-DE'), 'en')
+const { fitFrame } = require('../web/view.js')
+const wide = fitFrame({ x: 0, y: 0, width: 1, height: 1 }, 1280, 720, 742, 720)
+assert.deepEqual(wide.draw, [0, 0, 1280, 720, 0, 151, 742, 417])
+assert.deepEqual(wide.project([0, (151 * 540) / 720]), [0, 0])
+assert.deepEqual(wide.project([556, (568 * 540) / 720]), [1280, 720])
+const narrow = fitFrame({ x: 0.25, y: 0, width: 0.25, height: 1 }, 1280, 720, 742, 720)
+assert.deepEqual(narrow.draw, [320, 0, 320, 720, 211, 0, 320, 720])
+assert.deepEqual(narrow.project([278, 270]), [480, 360])

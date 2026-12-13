@@ -121,7 +121,9 @@
       letter-spacing: 0.23em;
     }
   </style>
-  <a id="credit" href="/#about">Kartenerkennung: <strong>Pullticker</strong></a>
+  <a id="credit" href="/#about"
+    ><span data-en="Card recognition:">Kartenerkennung:</span> <strong>Pullticker</strong></a
+  >
   <aside hidden><small id="counts"></small><b id="worth"></b></aside>
   <section hidden>
     <img alt="" />
@@ -150,11 +152,12 @@
     </svg>
     <div><small id="set"></small><b id="name"></b><small id="value"></small></div>
   </section>
+  <script src="/i18n.js"></script>
   <script>
     const player = new URLSearchParams(location.search).get('player') || 'obs'
     const get = (s) => document.querySelector(s)
     const euro = (c) =>
-      c == null ? '–' : (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })
+      c == null ? '–' : (c / 100).toLocaleString(locale, { style: 'currency', currency: 'EUR' })
     let id
     const demo = new URLSearchParams(location.search).has('demo')
     if (demo) document.body.classList.add('demo')
@@ -167,12 +170,12 @@
             display: {
               id: 'demo',
               hit: true,
-              name: 'Polarlicht',
+              name: translate('Polarlicht', 'Aurora'),
               variant: 'Holo',
               cents: 2350,
               number: '017',
               lang: 'DE',
-              setName: 'Nordlicht',
+              setName: translate('Nordlicht', 'Northern Lights'),
             },
           }
         } else {
@@ -187,19 +190,24 @@
         const { balance: b, display: c } = state
         get('aside').hidden = false
         get('#counts').textContent =
-          b.packs + ' Stapel · ' + b.count + (b.count === 1 ? ' Karte' : ' Karten')
+          b.packs +
+          translate(' Stapel · ', b.packs === 1 ? ' pack · ' : ' packs · ') +
+          b.count +
+          (b.count === 1 ? translate(' Karte', ' card') : translate(' Karten', ' cards'))
         get('#worth').textContent =
-          'Wert ' +
+          translate('Wert ', 'Value ') +
           euro(b.worth) +
-          (b.difference != null ? ' · Bilanz ' + (b.difference > 0 ? '+' : '') + euro(b.difference) : '')
+          (b.difference != null
+            ? translate(' · Bilanz ', ' · Balance ') + (b.difference > 0 ? '+' : '') + euro(b.difference)
+            : '')
         get('section').hidden = !c
         if (c) {
           if (!demo && id !== c.id) get('img').src = '/en/' + encodeURIComponent(c.id) + '.webp'
           id = c.id
           get('section').classList.toggle('hit', c.hit)
           get('#set').textContent = c.setName + ' · ' + c.lang + ' #' + c.number
-          get('#name').textContent = (c.hit ? '★ ' : '') + c.name
-          get('#value').textContent = c.variant + ' · ' + euro(c.cents)
+          get('#name').textContent = (c.hit ? '★ ' : '') + cardName(c)
+          get('#value').textContent = displayLabel(c.variant) + ' · ' + euro(c.cents)
         }
       } catch {
         get('aside').hidden = get('section').hidden = true

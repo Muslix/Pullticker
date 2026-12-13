@@ -38,9 +38,8 @@ def get(r):
     return False
 
 
-if __name__ == "__main__":
+def run(cards):
     missing = []
-    cards = selection()
     with ThreadPoolExecutor(7) as pool:
         for i, (r, ok) in enumerate(zip(cards, pool.map(get, cards)), 1):
             if not ok:
@@ -48,3 +47,7 @@ if __name__ == "__main__":
             if i % 500 == 0 or i == len(cards):
                 print(i, len(cards), len(missing), flush=True)
     (root / "missing-details.json").write_text(json.dumps(missing))
+
+
+if __name__ == "__main__":
+    run(selection())

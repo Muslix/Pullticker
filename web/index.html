@@ -4,7 +4,7 @@
 <html lang="de">
   <meta charset="utf-8" /><link rel="icon" href="data:," />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pullticker · Kartenanalyse</title>
+  <title data-en="Pullticker · Card recognition">Pullticker · Kartenanalyse</title>
   <style>
     * {
       box-sizing: border-box;
@@ -56,7 +56,6 @@
       border-radius: 4px;
       box-shadow: -5px 4px #376152;
     }
-    header small,
     .right {
       margin-left: auto;
     }
@@ -82,9 +81,49 @@
       width: auto;
       max-width: 100%;
     }
+    .inline #stage {
+      max-width: calc((100vh - 24px) * 16 / 9);
+      margin: auto;
+      aspect-ratio: 16/9;
+    }
+    .inline #stage iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .inline #videoControls,
+    .inline #stage video,
+    .inline #stage #outline {
+      display: none;
+    }
+    body.inline #linkInfo,
     body.obs .stage {
-      min-height: 180px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: 12px;
+      align-items: start;
+      padding: 12px;
       background: #111720;
+    }
+    body.inline #linkInfo > :is(#balance, #pop, #ranking),
+    body.obs #stage > :is(#balance, #pop, #ranking) {
+      position: static;
+      width: auto;
+      max-width: none;
+      max-height: none;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: 15px;
+    }
+    body.inline #pop,
+    body.obs #pop {
+      order: -1;
+    }
+    body.inline #balance,
+    body.obs #balance {
+      order: -2;
     }
     body.obs #cropFields > :not(#overlayLink) {
       display: none;
@@ -808,6 +847,30 @@
     .proof .ok {
       color: #7df2bf;
     }
+    @media (max-width: 520px) {
+      header small {
+        display: none;
+      }
+    }
+    #obsSetup summary {
+      cursor: pointer;
+      color: #7df2bf;
+    }
+    #obsForm {
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    #obsForm label {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    #obsForm input,
+    #obsForm select {
+      width: auto;
+      max-width: min(280px, 70vw);
+    }
+    #obsSetup,
     #linkSettings {
       background: #171c25;
       border: 1px solid #354050;
@@ -840,24 +903,34 @@
   </style>
   <header>
     <i></i><strong>pull<em>ticker</em></strong
-    ><small>Bedienung und Test</small>
+    ><small data-en="Controls and testing">Bedienung und Test</small>
+    <select id="language" class="right" aria-label="Sprache" data-en-aria-label="Language">
+      <option value="de">Deutsch</option>
+      <option value="en">English</option>
+    </select>
   </header>
-  <label id="coverageInfo">Lokale Kartenerkennung</label>
-  <h1>Booster-Opening</h1>
+  <label data-en="Local card recognition" id="coverageInfo">Lokale Kartenerkennung</label>
+  <h1 data-en="Pack opening">Booster-Opening</h1>
   <nav id="sources">
-    <a id="libraryLink" href="/sets" target="_blank" rel="noopener" hidden>Setkatalog ↗</a
+    <a id="libraryLink" href="/sets" target="_blank" rel="noopener" hidden
+      ><span data-en="Set catalogue ↗">Setkatalog ↗</span></a
     ><a href="?obs" id="obsBtn">OBS</a>
-    <a href="/" id="mewBtn">Lokaler Test</a>
+    <a data-en="Local test" href="/" id="mewBtn">Lokaler Test</a>
     <a href="?links" id="linkBtn">YouTube &amp; Twitch</a>
-    <a href="?burning" id="busBtn">Test · Burning Shadows</a>
-    <a href="#about">Über</a>
+    <a data-en="Burning Shadows test" href="?burning" id="busBtn">Test · Burning Shadows</a>
+    <a data-en="About" href="#about">Über</a>
   </nav>
   <p id="fileSettings">
-    <label>Eigene Aufnahme <input type="file" id="recording" disabled accept="video/*" /></label>
-    <small>Nur lokal · Kein Video-Upload</small>
+    <label
+      ><span data-en="Your recording">Eigene Aufnahme</span>
+      <input type="file" id="recording" disabled accept="video/*"
+    /></label>
+    <small data-en="Local only · No video upload">Nur lokal · Kein Video-Upload</small>
   </p>
   <form id="linkSettings" hidden>
-    <label for="videoLink">Privater Test · YouTube oder Twitch</label>
+    <label data-en="Private test · YouTube or Twitch" for="videoLink"
+      >Privater Test · YouTube oder Twitch</label
+    >
     <div class="bar">
       <input
         id="videoLink"
@@ -865,31 +938,88 @@
         inputmode="url"
         autocomplete="off"
         placeholder="Videolink oder Kanal einfügen"
+        data-en-placeholder="Paste a video link or channel"
         required
         maxlength="2048"
       />
-      <button id="openVideo">Video öffnen ↗</button>
-      <button id="shareTab" type="button">Tab freigeben</button>
-      <button id="stopShare" type="button" hidden>Freigabe beenden</button>
+      <button id="inlineVideo" type="button" hidden data-en="Play here">Hier abspielen</button>
+      <button data-en="Open video ↗" id="openVideo">Video öffnen ↗</button>
+      <button data-en="Share tab" id="shareTab" type="button">Tab freigeben</button>
+      <button data-en="Stop sharing" id="stopShare" type="button" hidden>Freigabe beenden</button>
     </div>
-    <p id="shareHint" role="status">
+    <p
+      data-en="The video opens in a separate tab. Only share content you have permission to use. No recording is saved."
+      id="shareHint"
+      role="status"
+    >
       Die Wiedergabe öffnet den Anbieter in einem eigenen Tab. Gib nur Inhalte frei, die du verwenden
       darfst. Keine Aufnahme auf Festplatte.
     </p>
   </form>
+  <details id="obsSetup" hidden>
+    <summary data-en="Connect to OBS">OBS verbinden</summary>
+    <form id="obsForm" class="bar" autocomplete="off">
+      <label
+        ><span data-en="WebSocket password">WebSocket-Passwort</span>
+        <input id="obsPassword" type="password" maxlength="512" autocomplete="off"
+      /></label>
+      <button type="button" id="obsList" data-en="Load sources">Quellen laden</button>
+      <label
+        ><span data-en="Source">Quelle</span>
+        <select id="obsSource" required disabled></select
+      ></label>
+      <label
+        ><span data-en="Crop">Ausschnitt</span>
+        <select id="obsCrop">
+          <option value="full" data-en="Full frame">Ganzes Bild</option>
+          <option value="opening">Opening</option>
+          <option value="burning">Burning</option>
+        </select></label
+      >
+      <button id="obsStart" disabled data-en="Start">Starten</button>
+      <button type="button" id="obsStop" hidden data-en="Stop">Stoppen</button>
+    </form>
+    <small data-en="Local OBS on port 4455. The connection stays active when you close this tab."
+      >Lokales OBS auf Port 4455. Die Verbindung bleibt beim Schließen des Tabs aktiv.</small
+    >
+    <p id="obsMessage" role="status"></p>
+  </details>
   <form id="settings">
-    <label>Set<select id="set" title="Nach dem Übernehmen hilft das Set bei schwer unterscheidbaren Nachdrucken."></select></label>
-    <label>Produkt<select id="product"></select></label>
     <label
-      ><span id="unit">Stückpreis (€)</span
-      ><input id="cost" required type="number" min="0" max="999999" step=".01" placeholder="0,00"
-    /></label>
-    <label>Anzahl<input id="qty" required type="number" min="1" max="9999" value="1" /></label>
+      >Set<select
+        id="set"
+        title="Nach dem Übernehmen hilft das Set bei schwer unterscheidbaren Nachdrucken."
+        data-en-title="After you apply the purchase, this set helps distinguish similar reprints."
+      ></select
+    ></label>
     <label
-      >Booster je Einheit<input id="packs" type="number" min="1" max="999" required readonly
+      ><span data-en="Product">Produkt</span
+      ><select id="product"></select
+    ></label>
+    <label
+      ><span id="unit"><span data-en="Unit price (€)">Stückpreis (€)</span></span
+      ><input
+        id="cost"
+        required
+        type="number"
+        min="0"
+        max="999999"
+        step=".01"
+        placeholder="0,00"
+        data-en-placeholder="0.00"
     /></label>
-    <div id="setupTotal"><small id="volume">Gesamtkosten</small><b id="total">–</b></div>
-    <button id="save" disabled>Übernehmen</button>
+    <label
+      ><span data-en="Quantity">Anzahl</span
+      ><input id="qty" required type="number" min="1" max="9999" value="1"
+    /></label>
+    <label
+      ><span data-en="Packs per unit">Booster je Einheit</span
+      ><input id="packs" type="number" min="1" max="999" required readonly
+    /></label>
+    <div id="setupTotal">
+      <small data-en="Total cost" id="volume">Gesamtkosten</small><b id="total">–</b>
+    </div>
+    <button data-en="Apply" id="save" disabled>Übernehmen</button>
   </form>
   <main>
     <article>
@@ -903,48 +1033,83 @@
         </details>
         <div id="pop" hidden></div>
       </div>
+      <div id="linkInfo"></div>
       <div class="stats">
-        <label id="state">Bereit</label><span id="timing">Lokale Bildanalyse</span
-        ><span class="right" id="count">0 Bilder geprüft</span>
+        <label data-en="Ready" id="state">Bereit</label
+        ><span id="timing"><span data-en="Local image analysis">Lokale Bildanalyse</span></span
+        ><span data-en="0 frames analysed" class="right" id="count">0 Bilder geprüft</span>
       </div>
       <nav id="videoControls">
-        <label id="frameToggle" title="Gestrichelt bedeutet, dass mindestens eine Kante geschätzt ist"
-          ><input type="checkbox" id="showFrame" />Kartenrahmen</label
-        ><select id="speed" class="right" aria-label="Geschwindigkeit">
-          <option value=".5">0,5 ×</option>
+        <label
+          id="frameToggle"
+          title="Gestrichelt bedeutet, dass mindestens eine Kante geschätzt ist"
+          data-en-title="Dashed lines indicate at least one estimated edge"
+          ><input type="checkbox" id="showFrame" /><span data-en="Card outline"
+            >Kartenrahmen</span
+          ></label
+        ><select id="speed" class="right" aria-label="Geschwindigkeit" data-en-aria-label="Speed">
+          <option value=".5" data-en="0.5 ×">0,5 ×</option>
           <option selected value="1">1 ×</option>
-          <option value="1.5">1,5 ×</option></select
-        ><button id="full">Vollbild mit Overlay</button>
+          <option value="1.5" data-en="1.5 ×">1,5 ×</option></select
+        ><button data-en="Full screen with overlay" id="full">Vollbild mit Overlay</button>
       </nav>
       <div class="bar">
-        <small>Automatische Stapelerkennung</small><button class="right" id="clear">Neu starten</button>
+        <small data-en="Automatic pack counting">Automatische Stapelerkennung</small
+        ><button data-en="Start over" class="right" id="clear">Neu starten</button>
       </div>
       <p id="notice"></p>
       <p class="warn" role="alert" id="error"></p>
       <p id="missing" class="warn"></p>
       <details id="cropSetup">
-        <summary>Bildquelle und Overlay</summary>
+        <summary data-en="Video source and overlay">Bildquelle und Overlay</summary>
         <div class="bar" id="cropFields">
-          <label>Links % <input type="number" id="x" min="0" max="99" step=".1" /></label>
-          <label>Oben % <input type="number" id="y" min="0" max="99" step=".1" /></label>
-          <label>Breite % <input type="number" id="width" min="1" max="100" step=".1" /></label>
-          <label>Höhe % <input type="number" id="height" min="1" max="100" step=".1" /></label>
-          <button id="applyCrop">Ausschnitt setzen</button><button id="defaultCrop">Standard</button>
-          <a id="overlayLink" target="_blank" rel="noopener">Overlay öffnen ↗</a>
+          <label
+            ><span data-en="Left %">Links %</span>
+            <input type="number" id="x" min="0" max="99" step=".1"
+          /></label>
+          <label
+            ><span data-en="Top %">Oben %</span> <input type="number" id="y" min="0" max="99" step=".1"
+          /></label>
+          <label
+            ><span data-en="Width %">Breite %</span>
+            <input type="number" id="width" min="1" max="100" step=".1"
+          /></label>
+          <label
+            ><span data-en="Height %">Höhe %</span>
+            <input type="number" id="height" min="1" max="100" step=".1"
+          /></label>
+          <button data-en="Apply crop" id="applyCrop">Ausschnitt setzen</button
+          ><button data-en="Default" id="defaultCrop">Standard</button>
+          <a data-en="Open overlay ↗" id="overlayLink" target="_blank" rel="noopener"
+            >Overlay öffnen ↗</a
+          >
         </div>
-        <p>
+        <p
+          data-en="Each source has a fixed overlay address. The server saves your pulls and purchase. The overlay hides the card after 1.5 seconds without frames."
+        >
           Jede Quelle hat eine feste Overlay-Adresse. Pulls und Einkauf bleiben auf dem Server
           gespeichert. Nach 1,5 Sekunden ohne Bilder blendet das Overlay die Karte aus.
         </p>
       </details>
-      <label>Zuletzt gezählt · Zum Bearbeiten anklicken</label>
-      <div id="trail"><p id="empty">Starte das Video oder wähle eine Szene.</p></div>
+      <label data-en="Recent pulls · Click to edit">Zuletzt gezählt · Zum Bearbeiten anklicken</label>
+      <div id="trail">
+        <p data-en="Start the video or select a scene." id="empty">
+          Starte das Video oder wähle eine Szene.
+        </p>
+      </div>
       <div class="bar">
         <strong>Pulls</strong
-        ><select class="right" id="addCard" aria-label="Karte nachtragen"></select
-        ><button id="add">+ Nachtragen</button>
+        ><select
+          class="right"
+          id="addCard"
+          aria-label="Karte nachtragen"
+          data-en-aria-label="Add a card"
+        ></select
+        ><button data-en="+ Add card" id="add">+ Nachtragen</button>
       </div>
-      <p>
+      <p
+        data-en="Burning Shadows uses colour reflections. For 151 you need your own calibration images. If the mark is hidden, the base price applies until you select a variant. Use “+1” to add another copy."
+      >
         Burning Shadows prüft Farbreflexe. 151 benötigt eigene Kalibrierbilder. Bei verdecktem Aufdruck
         gilt vorläufig der Grundpreis. Die Variante lässt sich korrigieren. „+1“ ergänzt ein weiteres
         Exemplar.
@@ -952,10 +1117,15 @@
       <div id="ledger"></div>
     </article>
     <aside>
-      <section><label id="badge">Kartenprüfung</label><small class="right" id="points"></small></section>
-      <div id="hero"><p>Warte auf eine Karte …</p></div>
+      <section>
+        <label data-en="Card details" id="badge">Kartenprüfung</label
+        ><small class="right" id="points"></small>
+      </section>
+      <div id="hero"><p data-en="Waiting for a card …">Warte auf eine Karte …</p></div>
       <div id="details">
-        <p>
+        <p
+          data-en="Pullticker checks each sampled frame against the set. Two independent matches confirm a card. Dashed lines mark estimated edges."
+        >
           Jedes ausgewählte Bild wird mit dem Set abgeglichen. Zwei unabhängige Treffer bestätigen eine
           Karte. Der Rahmen ist bei geschätzten Kanten gestrichelt.
         </p>
@@ -965,15 +1135,23 @@
   <p id="market"></p>
   <section id="about">
     <div>
-      <h2>Über Pullticker</h2>
+      <h2 data-en="About Pullticker">Über Pullticker</h2>
       <p>
-        Lokale Kartenerkennung von <a href="https://github.com/Muslix">Muslix</a>. Für Windows, Linux und WSL2.
+        <span data-en="Local card recognition by">Lokale Kartenerkennung von</span>
+        <a href="https://github.com/Muslix">Muslix</a
+        ><span data-en=". For Windows, Linux and WSL2.">. Für Windows, Linux und WSL2.</span>
       </p>
       <p>
-        <a href="/LICENSE">AGPL-3.0-only</a> · <a href="/NOTICE">Namensnennung und NVIDIA-Ausnahme</a> ·
-        <a href="/source.zip">Quellcode herunterladen</a>
+        <a href="/LICENSE">AGPL-3.0-only</a> ·
+        <a data-en="Attribution and NVIDIA permission" href="/NOTICE"
+          >Namensnennung und NVIDIA-Ausnahme</a
+        >
+        ·
+        <a data-en="Download source code" href="/source.zip">Quellcode herunterladen</a>
       </p>
-      <p>
+      <p
+        data-en="Independent project with no affiliation to Nintendo or The Pokémon Company. The software licence excludes card images and market data. No warranty."
+      >
         Unabhängiges Projekt ohne Verbindung zu Nintendo oder The Pokémon Company. Die Softwarelizenz
         umfasst weder Kartenbilder noch Marktdaten. Ohne Gewähr.
       </p>
@@ -981,11 +1159,14 @@
   </section>
   <p>
     <a href="https://www.pokeinvest.io" target="_blank" rel="noopener">Prices by PokeInvest</a> ·
-    Cardmarket · <a href="/prices.csv">Alle Karten als CSV</a> · <a href="/hits.csv">Nur Hits</a>
+    Cardmarket · <a data-en="All cards as CSV" href="/prices.csv">Alle Karten als CSV</a> ·
+    <a data-en="Hits only" href="/hits.csv">Nur Hits</a>
   </p>
   <details id="archive">
-    <summary id="archiveLabel">Last sold · Verkaufsarchiv</summary>
-    <p>
+    <summary data-en="Last sold · Sales archive" id="archiveLabel">Last sold · Verkaufsarchiv</summary>
+    <p
+      data-en="Latest recorded sales in the original currency. Click a price for the source. Orange indicates records over 180 days old or with discrepancies."
+    >
       Jüngste erfasste Einzelverkäufe in der jeweiligen Währung. Klick auf einen Preis öffnet die Quelle.
       Orange markiert Einträge über 180 Tage oder mit abweichenden Angaben.
     </p>
@@ -993,61 +1174,80 @@
       id="searchSales"
       type="search"
       placeholder="Karte, Set oder Nummer suchen …"
+      data-en-placeholder="Search by card, set or number …"
       aria-label="Verkaufsarchiv durchsuchen"
+      data-en-aria-label="Search sales archive"
     />
     <div id="soldTable"></div>
   </details>
   <footer>
-    Bildabgleich lokal · Karten und Cardmarket-Trend über <a href="https://tcgdex.dev/">TCGdex</a> ·
-    Optionale Folienerkennung für MEW · Zustand ungeprüft. Wiederholungen im Video sind keine neuen
-    Pulls. Beim Spulen bleibt die Bilanz erhalten.
+    <span data-en="Local image matching · Cards and Cardmarket trend via"
+      >Bildabgleich lokal · Karten und Cardmarket-Trend über</span
+    >
+    <a href="https://tcgdex.dev/">TCGdex</a>
+    <span
+      data-en="· Optional foil detection for MEW · Condition unchecked. Replays do not count as new pulls. Seeking preserves your balance."
+      >· Optionale Folienerkennung für MEW · Zustand ungeprüft. Wiederholungen im Video sind keine neuen
+      Pulls. Beim Spulen bleibt die Bilanz erhalten.</span
+    >
   </footer>
   <dialog id="inspection">
     <section>
       <strong id="shotTitle"></strong>
-      <form method="dialog" class="right"><button>Schließen</button></form>
+      <form method="dialog" class="right"><button data-en="Close">Schließen</button></form>
     </section>
     <p id="stackStatus"></p>
     <div id="stackBody" hidden>
       <div class="inspectGrid">
         <div>
           <div class="bar">
-            <select id="frameChoice" aria-label="Ansicht auswählen"></select
+            <select
+              id="frameChoice"
+              aria-label="Ansicht auswählen"
+              data-en-aria-label="Select view"
+            ></select
             ><small id="viewLabel"></small>
           </div>
           <div class="actual">
-            <img id="shot" alt="Kartenaufnahme · Punkt für die Lupe wählen" /><canvas
-              id="marks"
-              width="332"
-              height="445"
-            ></canvas
-            ><i id="cross"></i>
+            <img
+              id="shot"
+              alt="Kartenaufnahme · Punkt für die Lupe wählen"
+              data-en-alt="Card image · Select a point to magnify"
+            /><canvas id="marks" width="332" height="445"></canvas><i id="cross"></i>
           </div>
           <label
-            ><input type="checkbox" checked id="lines" /> Messlinien des besten Bilds · <em>außen</em> /
-            <span style="color: #ffcd58">innen</span></label
+            ><input type="checkbox" checked id="lines" />
+            <span data-en="Guide lines on the best frame ·">Messlinien des besten Bilds ·</span>
+            <em data-en="outer">außen</em> /
+            <span data-en="inner" style="color: #ffcd58">innen</span></label
           >
           <p id="shotMeta"></p>
         </div>
         <div>
           <div class="bar">
-            <strong>Lupe</strong
-            ><select id="zoomLevel" aria-label="Vergrößerung">
+            <strong><span data-en="Magnifier">Lupe</span></strong
+            ><select id="zoomLevel" aria-label="Vergrößerung" data-en-aria-label="Magnification">
               <option value="2">2×</option>
               <option value="4" selected>4×</option>
               <option value="8">8×</option></select
-            ><button class="right" id="sourceFrame">Einzelbild zeigen</button>
+            ><button data-en="Show single frame" class="right" id="sourceFrame">
+              Einzelbild zeigen
+            </button>
           </div>
           <canvas id="zoomCanvas" width="392" height="180"></canvas>
           <p id="origin"></p>
-          <small>Auf die Karte oder eine Ecke tippen</small>
+          <small data-en="Tap the card or a corner">Auf die Karte oder eine Ecke tippen</small>
           <div id="corners"></div>
-          <small>Centering · Messung an Einzelbildern</small>
+          <small data-en="Centering · Measurements from individual frames"
+            >Centering · Messung an Einzelbildern</small
+          >
           <div id="shotReadings"></div>
         </div>
       </div>
     </div>
-    <p>
+    <p
+      data-en="The video only provides a rough estimate of border widths. Scratches, dents, edge whitening and the back of the card are not checked."
+    >
       Die Videoauflösung reicht für eine grobe Einschätzung der Randbreiten. Kratzer, Druckstellen, weiße
       Kanten und Rückseite bleiben ungeprüft.
     </p>
@@ -1067,38 +1267,11 @@
     #missing:empty {
       display: none;
     }
-    #linkSettings {
-      background: #171c25;
-      border: 1px solid #354050;
-      border-radius: 16px;
-      padding: 18px 20px;
-      margin-block: 16px;
-    }
-    #linkSettings .bar {
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    #videoLink {
-      flex: 1;
-      min-width: 220px;
-      width: auto;
-      font-size: 15px;
-    }
-    #shareTab {
-      background: #7df2bf;
-      color: #12201c;
-    }
-    #stopShare {
-      color: #ffc5ac;
-      border-color: #ce8261;
-    }
-    #shareHint {
-      margin-bottom: 0;
-      color: #bdc7da;
-    }
   </style>
+  <script src="/i18n.js"></script>
   <script src="/view.js"></script>
   <script src="/player.js"></script>
+  <script src="/obs.js"></script>
   <script src="/opening.js"></script>
   <script src="/links.js"></script>
   <script src="/capture.js"></script>

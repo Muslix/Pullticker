@@ -7,12 +7,12 @@ from functools import lru_cache
 import cv2 as cv
 import numpy as np
 
+from pullticker.images import read_image
+
 
 @lru_cache(maxsize=169)
 def reference(path):
-    return cv.resize(cv.imread(str(path)), (180, 248), interpolation=cv.INTER_AREA).astype(
-        np.float32
-    )
+    return cv.resize(read_image(path), (180, 248), interpolation=cv.INTER_AREA).astype(np.float32)
 
 
 def spectral(frame, matrix, path):

@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 def has_cuda():
@@ -37,10 +38,49 @@ def python(*args):
     subprocess.run([sys.executable, *args], check=True)
 
 
+def extend_catalogue(requested):
+    from pullticker.cards import build_index, details, library, prepare
+    from pullticker.recognition import printcheck
+
+    try:
+        cards = library.selection(requested)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    print("Indexing", len(cards), "cards", flush=True)
+    library.run(cards)
+    details.run(cards)
+    prepare.run(cards)
+    ready = [r for r in cards if prepare.file(r).is_file()]
+    if len(ready) != len(cards):
+        print(f"Warning: {len(cards) - len(ready)} references missing. Retry setup.", flush=True)
+        available = {(r[0], r[2]) for r in ready}
+        missing = {(r[0], r[2]) for r in cards} - available
+        if not ready or (
+            requested and any(sid + "-" + lang.lower() in requested for lang, sid in missing)
+        ):
+            raise SystemExit("No usable images for a requested set. Previous index kept.")
+    build_index.build(ready)
+    printcheck.build()
+    python("-m", "scripts.build_inventory")
+
+
+def refresh_inventory():
+    print("Loading set list ...", flush=True)
+    python("-m", "scripts.fetch_inventory")
+    python("-m", "scripts.build_inventory")
+
+
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--full", action="store_true")
+    mode.add_argument("--list-sets", action="store_true", help="List available set IDs")
+    mode.add_argument(
+        "--sets",
+        nargs="+",
+        metavar="ID",
+        help="Add sets, e.g. sv03.5-de sm3-de, or a language (de/en)",
+    )
     mode.add_argument("--test", action="store_true")
     args = parser.parse_args()
     if sys.prefix == sys.base_prefix:
@@ -51,6 +91,18 @@ def main():
         python("-m", "unittest", "discover")
         subprocess.run(["node", "tests/test-opening.cjs"], check=True)
         return
+    if args.list_sets:
+        # Listing available downloads must not replace the live index's metadata.
+        with tempfile.TemporaryDirectory() as folder:
+            os.environ["PULLTICKER_DATA"] = folder
+            refresh_inventory()
+            from pullticker.cards.library import available_sets
+
+            for code, (name, count) in sorted(available_sets().items()):
+                print(f"{code:20} {count:4}  {name}")
+        return
+    if args.full or args.sets:
+        refresh_inventory()
     if has_cuda():
         print("NVIDIA GPU detected. Installing optional CUDA support.", flush=True)
         try:
@@ -64,18 +116,8 @@ def main():
         except subprocess.CalledProcessError:
             print("CUDA setup incomplete. CPU fallback available.", flush=True)
     python("-m", "pullticker.cards.sync")
-    if args.full:
-        python("-m", "scripts.fetch_inventory")
-        for script in (
-            "scripts.build_inventory",
-            "pullticker.cards.library",
-            "pullticker.cards.details",
-            "pullticker.cards.prepare",
-            "pullticker.cards.build_index",
-            "pullticker.recognition.printcheck",
-            "scripts.build_inventory",
-        ):
-            python("-m", script)
+    if args.full or args.sets:
+        extend_catalogue(args.sets)
     print("Ready. Run " + ("start.cmd" if os.name == "nt" else "./start.sh"))
 
 

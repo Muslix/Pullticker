@@ -3,10 +3,6 @@
 # Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
 set -eu
 cd "$(dirname "$0")"
-case "${1:-}" in
-  ""|--test|--full) ;;
-  *) echo "Usage: ./setup.sh [--test|--full]" >&2; exit 2 ;;
-esac
 if [ "$(uname -s)" != Linux ]; then
     echo "Pullticker requires Linux or WSL2." >&2
     exit 2

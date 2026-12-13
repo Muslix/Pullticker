@@ -31,6 +31,20 @@ class OpeningTests(unittest.TestCase):
             ),
         )
 
+    def test_reprint_context_is_short_lived_and_scoped_to_one_pack(self):
+        for t, key in [(0, "001"), (0.6, "002")]:
+            self.assertIsNone(self.opening.preferred_set(t))
+            self.feed(t, key)
+            self.feed(t + 0.1, key)
+        self.assertEqual(self.opening.preferred_set(1), "sv03.5-en")
+        self.assertIsNone(self.opening.preferred_set(2))
+        self.opening.action(dict(op="remove", key=self.opening.events[0]["key"]))
+        self.assertIsNone(self.opening.preferred_set(1))
+        self.opening.action(dict(op="seek"))
+        self.assertIsNone(self.opening.preferred_set(1))
+        self.opening.config = {"set": "sm3-en"}
+        self.assertEqual(self.opening.preferred_set(1), "sm3-en")
+
     def test_hits(self):
         normal_ex = [
             c

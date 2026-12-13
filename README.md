@@ -1,6 +1,6 @@
 # Pullticker
 
-[English](README.en.md) · [Lizenz](LICENSE) · [Hinweise](NOTICE)
+[English](README.en.md) · [Windows-Anleitung](docs/installation.md) · [Schnellstart](#schnellstart) · [OBS verbinden](#obs-verbinden) · [Lizenz](LICENSE) · [Hinweise](NOTICE)
 
 Pullticker erkennt Pokémon-Sammelkarten aus einer OBS-Quelle oder einer eigenen Aufnahme. Python bestätigt Treffer über mehrere Bilder, zählt Pulls und rechnet den Einkauf gegen den geschätzten Kartenwert. Das transparente Overlay zeigt die aktuelle Karte und die Bilanz.
 
@@ -36,13 +36,17 @@ Für Windows x64, Linux x86-64 und WSL2. Installiere [uv](https://docs.astral.sh
 ./start.sh
 ```
 
-Das Setup erstellt eine virtuelle Umgebung und lädt die englischen Referenzen für 151 und Burning Shadows von [TCGdex](https://tcgdex.dev/). Bei einer Unterbrechung denselben Befehl wiederholen. Danach genügt der Startbefehl.
+Das Setup legt eine virtuelle Umgebung an und lädt 376 englische Karten aus **151** und **Burning Shadows** von [TCGdex](https://tcgdex.dev/). Bei einer Unterbrechung denselben Befehl wiederholen. Danach genügt der Startbefehl.
 
-Solange Pullticker läuft, öffnest du es im Browser auf demselben Rechner unter `http://127.0.0.1:8767`. Von außen ist es nicht erreichbar. Die Bereiche wählst du oben auf der Seite:
+**Deutsche Karten oder weitere Sets?** Beende Pullticker mit Strg + C. Für deutsches 151 genügt `.\setup.cmd --sets sv03.5-de` unter Windows oder `./setup.sh --sets sv03.5-de` unter Linux und WSL2. [Weitere Sets auswählen](#sets-auswählen).
+
+Öffne [Pullticker](http://127.0.0.1:8767) im Browser auf demselben Rechner. Die Oberfläche folgt der Browsersprache. Oben rechts kannst du zwischen Deutsch und Englisch wechseln. Die Seite lädt dabei neu. Wähle die Sprache am besten vor der Videowiedergabe.
+
+**Jede Quelle führt eine eigene Bilanz.** Wähle den passenden Bereich, trage dort deinen Einkauf ein und klicke auf „Übernehmen“.
 
 - **Lokaler Test** öffnet eigene Videos lokal. Unter „Bildquelle und Overlay“ den Ausschnitt anpassen. Eine einzelne, möglichst große Karte in einem annähernd quadratischen Bereich funktioniert am besten. Die erste Aufnahme nutzt die vorbereitete Sitzung. Weitere Dateien bekommen eine eigene Bilanz und einen eigenen Overlay-Link. Beim erneuten Öffnen derselben Datei lädt der Server die zugehörigen Pulls. Der Browser berechnet dafür eine Kennung aus Dateiname, Größe, Änderungszeit und Auszügen von Anfang und Ende. Der Dateiname bleibt lokal im Browser.
-- **YouTube & Twitch** öffnet den offiziellen Player in einem eigenen Tab. Nur Inhalte verwenden, die du nutzen darfst. Video starten, zu Pullticker zurückkehren, „Tab freigeben“ anklicken und den Videotab auswählen. Dafür eignet sich z. B. Chrome am Desktop. Falls Einbetten gesperrt ist, führt „Beim Anbieter öffnen“ zur Originalseite. Geschützte Inhalte können schwarz bleiben. Die Freigabe gilt nur für den gewählten Tab, ohne Ton oder gespeicherte Aufnahme. Der Browser kontaktiert den Anbieter. Der Link wird über das URL-Fragment an den Videotab übergeben und nicht an den lokalen Server gesendet. „Freigabe beenden“ stoppt die Analyse. Vor einem neuen Opening die separate Testsitzung `links` zurücksetzen.
-- **OBS** dient der Eingabe von Kosten, Mengen und Korrekturen. Der Server arbeitet auch bei geschlossenem Testplayer.
+- **YouTube & Twitch** nutzt die offiziellen Player. Verwende nur Inhalte, die du nutzen darfst. Falls „Hier abspielen“ verfügbar ist, bestätige die Freigabe des aktuellen Pullticker-Tabs und halte den Player sichtbar. Analysiert wird nur der Player. Alternativ öffnet „Video öffnen“ einen zweiten Tab. Starte dort die Wiedergabe und wähle in Pullticker „Tab freigeben“ und den Videotab. Bei gesperrter Einbettung hilft „Beim Anbieter öffnen“. Geschützte Inhalte können schwarz bleiben. Der Browser kontaktiert den Anbieter. Die Analyse erhält weder Ton noch Videolink und speichert keine Aufnahme. „Freigabe beenden“ beendet die Analyse. Setze die Sitzung `links` vor einem neuen Opening zurück.
+- **OBS** verbindet die Kartenkamera und zeigt Treffer und Bilanz. Der Server arbeitet auch bei geschlossenem Browser weiter.
 
 Eine Vorschau des Overlays mit Beispieldaten gibt es unter `http://127.0.0.1:8767/overlay?demo=1`.
 
@@ -55,8 +59,12 @@ Der Rechenstatus unter `http://127.0.0.1:8767/compute.json` zeigt Merkmalserkenn
 ## OBS verbinden
 
 1. In OBS unter Werkzeuge den [WebSocket-Server](https://obsproject.com/kb/remote-control-guide) mit Passwort aktivieren. In OBS eine einzelne Kamera oder Medienquelle ohne Overlay als Eingang verwenden.
-2. In einem zweiten Terminal die Quellennamen abfragen und die richtige Quelle einsetzen. Das Passwort wird verdeckt abgefragt. Für unbeaufsichtigten Betrieb gibt es die Umgebungsvariable `OBS_WEBSOCKET_PASSWORD`.
-3. In der Szene eine Browserquelle über das Video legen. Die feste URL lautet `http://127.0.0.1:8767/overlay`. Als Größe z. B. 1280 × 720 wählen. Bei einer Linux-Installation ohne Browserquelle ist ein OBS-Paket mit obs-browser erforderlich.
+2. Öffne [OBS verbinden](http://127.0.0.1:8767/?obs) in Pullticker, gib das WebSocket-Passwort ein und klicke auf „Quellen laden“. Wähle Quelle und Ausschnitt und klicke auf „Starten“. Das funktioniert mit lokalem OBS auf Port 4455. Die Brücke läuft bis „Stoppen“ oder bis zum Beenden des Servers. Pullticker speichert das Passwort nur für die Verbindung im Arbeitsspeicher.
+3. Lege in OBS eine Browserquelle über das Video. Verwende `http://127.0.0.1:8767/overlay` und beispielsweise 1280 × 720 Pixel. Mit `/overlay?lang=de` oder `/overlay?lang=en` legst du die Sprache unabhängig vom OBS-Browser fest. Unter Linux muss das OBS-Paket die Browserquelle enthalten.
+
+**Optional über das Terminal**
+
+Für andere Ports, entfernte Rechner und Messungen kannst du die Brücke in einem zweiten Terminal starten. Nutze pro Quelle nur eine Brücke. Das Passwort wird verdeckt abgefragt. Für unbeaufsichtigten Betrieb gibt es die Umgebungsvariable `OBS_WEBSOCKET_PASSWORD`.
 
 **Windows · PowerShell**
 
@@ -72,7 +80,7 @@ Der Rechenstatus unter `http://127.0.0.1:8767/compute.json` zeigt Merkmalserkenn
 .venv/bin/python -m pullticker.obs_bridge --source "Kartenkamera" --crop opening
 ```
 
-`opening` und `burning` sind fertige Ausschnitte für 16:9. Für einen eigenen Ausschnitt z. B. `--crop '{"x":0.2,"y":0,"width":0.58,"height":1}'` verwenden. Die Werte sind Anteile des Bildes. In Windows PowerShell 5.1 vor jedes innere Anführungszeichen einen Backslash setzen: `'{\"x\":0.2,…}'`. Die Brücke nutzt standardmäßig 10 Bilder/s und Port 4455. Bei getrennten Rechnern oder WSL-Netzen muss die OBS-Adresse über `--obs-host` erreichbar sein. Den WebSocket nur in einem vertrauenswürdigen Netz betreiben. Mit `--player messung --frames 150` misst man den Weg vom Bildabruf bis zur Serverantwort in einer eigenen Sitzung. Bestätigung über mehrere Bilder und Zeichnen im Overlay kommen zeitlich hinzu.
+`full` ist der Standard und passt das gesamte Bild ohne Verzerrung ein. `opening` und `burning` vergrößern bei 16:9 den Bereich links der Mitte. Für eigene Ausschnitte funktionieren in PowerShell und unter Linux vier Anteile des Bildes in der Reihenfolge links, oben, Breite, Höhe, z. B. `--crop 0.2,0,0.58,1`. Das JSON-Format bleibt möglich. Die Brücke nutzt standardmäßig 10 Bilder/s und Port 4455. Bei getrennten Rechnern oder WSL-Netzen muss die OBS-Adresse über `--obs-host` erreichbar sein. Den WebSocket nur in einem vertrauenswürdigen Netz betreiben. Mit `--player messung --frames 150` misst man den Weg vom Bildabruf bis zur Serverantwort in einer eigenen Sitzung. Bestätigung über mehrere Bilder und Zeichnen im Overlay kommen zeitlich hinzu.
 
 Die Standard-Sitzung heißt `obs`. Für getrennte Openings denselben Namen bei `--player freitag`, `/?obs&player=freitag` und `/overlay?player=freitag` einsetzen. Pro Name nur eine aktive Bildquelle verwenden. Nach 1,5 Sekunden ohne Bilder erlischt die Kartenanzeige. Die Bilanz bleibt sichtbar. Das Overlay fragt alle 250 ms nach dem aktuellen Stand.
 
@@ -92,7 +100,7 @@ Pullticker speichert lokale Daten in `data/`. Wenn bereits Karten und Sitzungen 
 
 Pulls, Variantenkorrekturen und Einkauf liegen in `data/sessions/openings.sqlite3`. Für ein Backup den Dienst anhalten und das gesamte Verzeichnis `data/sessions/` kopieren. „Neu starten“ leert die Pulls nach Bestätigung und behält die Kosten. Bei einem geänderten Katalog bleiben unbekannte Karten gespeichert. Die automatische Stapelzählung kann bei Rückblicken, identischen Karten oder mehreren Hits pro Pack abweichen. „+1“, „Entfernen“ und „Nachtragen“ korrigieren den Bestand. Bei einer Preisänderung bleibt der Hit-Status jedes erfassten Pulls erhalten. Der angezeigte Kartenwert folgt dem Preis.
 
-Bei Nachdrucken prüft der volle Katalog zuerst Setzeichen und Nummer. Ist der Aufdruck verdeckt, kann das beim Einkauf gespeicherte Set zwischen ähnlich guten Treffern mit demselben Motiv entscheiden. Dafür Set und Kosten eintragen und „Übernehmen“ drücken. Ohne Kaufpreis kann man 0 eingeben. Bei unsicherer Zuordnung die Karte noch einmal mit sichtbarer Nummer zeigen.
+Bei Nachdrucken prüft der erweiterte Katalog zuerst Setzeichen und Nummer. Ist der Aufdruck verdeckt, kann das beim Einkauf gespeicherte Set zwischen ähnlich guten Treffern mit demselben Motiv entscheiden. Dafür Set und Kosten eintragen und „Übernehmen“ drücken. Ohne Kaufpreis kann man 0 eingeben. Ohne Einkauf hilft bei Gleichstand die zuletzt gezeigte Folge von zwei verschiedenen, gezählten normalen Karten aus demselben Set und Stapel. Bei gemischten Sets oder unklaren Treffern die Karte erneut mit sichtbarer Nummer zeigen.
 
 Für englische 151-Karten ist die automatische MEW-Folienentscheidung ohne eigene Kalibrierung deaktiviert. Vier eng ausgeschnittene, kontrastreiche Graustufenbilder des MEW-Aufdrucks aus eigenen Aufnahmen mit Seitenverhältnis ungefähr 32 zu 13 liefern die Vorlage. Je zwei normale und Reverse-Aufdrucke abwechselnd angeben und den Server neu starten.
 
@@ -108,13 +116,23 @@ Die Vorlage bleibt in `data/calibration/mew.npy`. Burning Shadows nutzt separat 
 
 ## Bekannte Einschränkungen
 
-- **Windows:** Der Ordnerpfad darf keine Umlaute oder Sonderzeichen enthalten, sonst startet der Server nicht.
-- **OBS:** `--crop` immer angeben, z. B. `--crop opening`. Die Voreinstellung `full` erkennt bei 16:9 kaum Karten.
-- **Nachdrucke:** Im vollen Katalog werden Karten, deren Motiv in mehreren Sets vorkommt, manchmal nicht gezählt. Sie lassen sich von Hand nachtragen.
+- Im ganzen Bild können kleine oder nur kurz sichtbare Karten fehlen. Wähle dann einen engeren Ausschnitt.
+- Nachdrucke mit verdeckter Nummer lassen sich nicht immer unterscheiden. Fehlende Karten kannst du nachtragen.
 
-## Erweiterung und Tests
+## Sets auswählen
 
-Mit `.\setup.cmd --full` oder `./setup.sh --full` erweiterst du den Index auf verfügbare deutsche und englische Sets. Für die vielen tausend Bilder ausreichend Speicherplatz und Zeit einplanen.
+Beende den Server vor dem Erweitern und starte ihn danach wieder. Die folgenden Beispiele gelten für Windows. Unter Linux und WSL2 ersetzt du `.\setup.cmd` durch `./setup.sh`.
+
+| Ziel | Befehl |
+| --- | --- |
+| Verfügbare Set-IDs mit Sprache und Kartenzahl anzeigen | `.\setup.cmd --list-sets` |
+| 151 und Nacht in Flammen auf Deutsch hinzufügen | `.\setup.cmd --sets sv03.5-de sm3-de` |
+| Alle verfügbaren deutschen Sets hinzufügen | `.\setup.cmd --sets de` |
+| Alle verfügbaren deutschen und englischen Sets laden | `.\setup.cmd --full` |
+
+Die Auswahl ergänzt vorhandene Sets. Die Setliste kommt von TCGdex. Nur Sets mit vollständigen Bildlinks sind auswählbar. Einzelne Downloads können trotzdem fehlen. Der volle Katalog umfasst rund 30.000 Karten und braucht etwa 4,5 GB zusätzlich. Vorhandene Bilder werden wiederverwendet, der Suchindex wird neu aufgebaut.
+
+## Tests
 
 `.\setup.cmd --test` oder `./setup.sh --test` installiert die Abhängigkeiten und prüft Python und JavaScript ohne private Daten oder externe Preisabfragen. Für den JavaScript-Test zusätzlich Node.js 22 installieren. `make check` prüft auch den Quellcode-Download. `make browser` testet einen laufenden Server mit Chrome und Playwright für Node.
 
@@ -130,7 +148,7 @@ Mit `.\setup.cmd --full` oder `./setup.sh --full` erweiterst du den Index auf ve
 | `scripts/` | Einrichtung, Kalibrierung und Wartung |
 | `tests/` | Synthetische Testbilder, Python- und Browsertests |
 
-Das HTTP-API akzeptiert ein vollständiges JPEG unter `POST /frame` mit `X-Player`, `X-Video-Time` in Sekunden und `X-Crop`. Die Antwort enthält `card` und `state.balance` mit Centbeträgen.
+Die HTTP-API akzeptiert ein vollständiges JPEG unter `POST /frame`. Sende `Content-Type: image/jpeg`, `X-Player` und `X-Video-Time` in Sekunden. `X-Crop` ist optional und verwendet ohne Angabe `full`. Die Antwort enthält `card` und `state.balance` mit Centbeträgen.
 
 ## Lizenz
 

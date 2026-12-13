@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import cv2 as cv
 import numpy as np
 
+from pullticker.images import read_image
 from pullticker.paths import DATA
 
 log = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ def features(img):
 
 
 def reference(path):
-    img = cv.resize(cv.imread(str(path), 0), (300, 413), interpolation=cv.INTER_AREA)
+    img = cv.resize(read_image(path, 0), (300, 413), interpolation=cv.INTER_AREA)
     return features(img)
 
 

@@ -36,7 +36,11 @@ function applyState(state, force = false) {
     render()
   } else updateBalance()
   $('missing').textContent = state.unknown.length
-    ? state.unknown.length + ' gespeicherte Pulls fehlen im aktuellen Katalog. Sie bleiben gespeichert.'
+    ? state.unknown.length +
+      translate(
+        ' gespeicherte Pulls fehlen im aktuellen Katalog. Sie bleiben gespeichert.',
+        ' saved pulls are missing from this catalogue. They remain saved.',
+      )
     : ''
   if (force && current) {
     if (active === current.id && shownVariant !== current.variant)
@@ -51,7 +55,7 @@ function command(op, body = {}) {
       headers: { 'X-Player': playerKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ op, ...body }),
     })
-    if (!r.ok) throw Error('Sitzung · ' + op + ' · HTTP ' + r.status)
+    if (!r.ok) throw Error(translate('Sitzung · ', 'Session · ') + op + ' · HTTP ' + r.status)
     applyState(await r.json(), true)
   })
 }
@@ -65,12 +69,12 @@ function preview() {
   $('packs').readOnly = size != null
   if (size != null) $('packs').value = size
   if (!+$('packs').value) {
-    $('volume').textContent = 'Boosterzahl eintragen'
+    $('volume').textContent = translate('Boosterzahl eintragen', 'Enter pack count')
     $('total').textContent = '–'
     return
   }
   const count = +$('packs').value * +$('qty').value
-  $('volume').textContent = count + ' Booster · gesamt'
+  $('volume').textContent = count + translate(' Booster · gesamt', ' packs · total')
   $('total').textContent =
     $('cost').value && settings.checkValidity()
       ? euro((priceInCents(+$('cost').value) * +$('qty').value) / 100)
@@ -78,7 +82,8 @@ function preview() {
 }
 function loadProducts() {
   $('product').replaceChildren()
-  for (const name of Object.keys(sets[$('set').value].products)) $('product').add(new Option(name, name))
+  for (const name of Object.keys(sets[$('set').value].products))
+    $('product').add(new Option(displayLabel(name), name))
   $('packs').value = ''
   preview()
 }
@@ -95,7 +100,7 @@ const productsReady = fetch('/products.json')
     for (const [id, set] of Object.entries(sets)) $('set').add(new Option(set.name, id))
   })
   .catch(() => {
-    $('notice').textContent = 'Produktkatalog fehlt.'
+    $('notice').textContent = translate('Produktkatalog fehlt.', 'Product catalogue missing.')
   })
 function restoreProducts() {
   if (!$('set').options.length) return
@@ -142,7 +147,7 @@ function render() {
       }
       continue
     }
-    const pic = '<img src="/en/' + encodeURIComponent(c.id) + '.webp" alt="' + html(c.name) + '">'
+    const pic = '<img src="/en/' + encodeURIComponent(c.id) + '.webp" alt="' + html(cardName(c)) + '">'
     const row = document.createElement('article')
     row.id = r.key
     row.dataset.sig = signature
@@ -150,28 +155,28 @@ function render() {
     row.innerHTML =
       pic +
       '<div>' +
-      html(c.name) +
+      html(cardName(c)) +
       ' #' +
       html(c.id) +
       '<small>' +
       clock(r.t) +
-      ' · Stapel ' +
+      translate(' · Stapel ', ' · Pack ') +
       r.pack +
       ' · ' +
       variantLabel(r) +
       '</small></div>'
     const select = document.createElement('select')
     select.className = 'right'
-    select.setAttribute('aria-label', 'Variante ' + c.name)
+    select.setAttribute('aria-label', translate('Variante ', 'Variant ') + cardName(c))
     for (const [type, price] of Object.entries(c.variants))
-      select.add(new Option(type + ' · ' + euro(price), type, false, type === r.variant))
+      select.add(new Option(displayLabel(type) + ' · ' + euro(price), type, false, type === r.variant))
     select.disabled = select.length === 1
     select.onchange = () => command('variant', { key: r.key, variant: select.value })
     if (captures.get(r.key)?.frame) addInspect(row, r)
     row.append(select)
     for (const [title, handler] of [
       ['+1', () => command('add', { id: r.id, t: r.t, variant: r.variant })],
-      ['Entfernen', () => command('remove', { key: r.key })],
+      [translate('Entfernen', 'Remove'), () => command('remove', { key: r.key })],
     ]) {
       const btn = document.createElement('button')
       btn.textContent = title
@@ -182,7 +187,7 @@ function render() {
     if (index < 24) {
       const thumb = document.createElement('button')
       thumb.innerHTML = pic + euro(value(r)) + (r.variant === 'Reverse Holo' ? '<br>Reverse' : '')
-      thumb.title = c.name + ' · ' + clock(r.t) + ' · ' + r.variant
+      thumb.title = cardName(c) + ' · ' + clock(r.t) + ' · ' + displayLabel(r.variant)
       thumb.onclick = () => {
         row.scrollIntoView({ block: 'center' })
         row.animate([{ background: '#386854' }, { background: 'transparent' }], 1400)
@@ -193,11 +198,23 @@ function render() {
     }
   }
   for (const node of [...existing.values(), ...thumbs.values()]) if (!retained.has(node)) node.remove()
-  if (!rows.length) $('trail').innerHTML = '<p>Starte ein Pack, um die ersten Karten zu sehen.</p>'
+  if (!rows.length)
+    $('trail').innerHTML = translate(
+      '<p>Starte ein Pack, um die ersten Karten zu sehen.</p>',
+      '<p>Open a pack to see the first cards.</p>',
+    )
 }
 $('add').onclick = () => command('add', { id: $('addCard').value, t: sampleTime(v.currentTime) })
 $('clear').onclick = () => {
-  if (!confirm('Alle Pulls löschen? Die Kosten bleiben erhalten.')) return
+  if (
+    !confirm(
+      translate(
+        'Alle Pulls löschen? Die Kosten bleiben erhalten.',
+        'Clear all pulls? Your purchase will be kept.',
+      ),
+    )
+  )
+    return
   if (!live && !linkMode) {
     v.pause()
     if (v.src) v.currentTime = 0
@@ -215,20 +232,25 @@ function variantLabel(r) {
     !['sv03.5-en', 'sm3-en'].includes(c.setKey) &&
     Object.keys(c.variants).length > 1
   )
-    return 'Folie offen · Grundpreis'
-  if (r.spectral && !r.override) return 'Reverse Holo · Farbstreifen'
+    return translate('Folie offen · Grundpreis', 'Finish unknown · Base price')
+  if (r.spectral && !r.override)
+    return translate('Reverse Holo · Farbstreifen', 'Reverse Holo · Colour bands')
   if (
     c.setKey === 'sm3-en' &&
     !r.override &&
     !r.manual &&
     Object.keys(catalog[r.id].variants).length > 1
   )
-    return 'Folie offen · Grundpreis'
-  if (r.override || r.manual) return r.variant + ' · manuell'
-  if (Object.keys(catalog[r.id].variants).length === 1) return r.variant + ' laut Set'
+    return translate('Folie offen · Grundpreis', 'Finish unknown · Base price')
+  if (r.override || r.manual) return displayLabel(r.variant) + translate(' · manuell', ' · manual')
+  if (Object.keys(catalog[r.id].variants).length === 1)
+    return displayLabel(r.variant) + translate(' laut Set', ' according to set')
   return r.optical
-    ? r.variant + (r.supported ? ' · MEW + Schimmer' : ' · MEW erkannt')
-    : 'Folie offen · Grundpreis'
+    ? displayLabel(r.variant) +
+        (r.supported
+          ? translate(' · MEW + Schimmer', ' · MEW + reflection')
+          : translate(' · MEW erkannt', ' · MEW detected'))
+    : translate('Folie offen · Grundpreis', 'Finish unknown · Base price')
 }
 function updateVariant() {
   if (!current || !$('stampInfo')) return
@@ -244,7 +266,7 @@ fetch('/catalog.json')
   .then(async (data) => {
     catalog = data
     const response = await fetch('/state?view=restore&player=' + playerKey, { cache: 'no-store' })
-    if (!response.ok) throw Error('Sitzung · HTTP ' + response.status)
+    if (!response.ok) throw Error(translate('Sitzung · HTTP ', 'Session · HTTP ') + response.status)
     const saved = await response.json()
     if (!saved) {
       await command('init')
@@ -259,34 +281,37 @@ fetch('/catalog.json')
     drawArchive()
     drawRanks(busSource ? 'sm3-en' : 'sv03.5-en')
     const options = Object.values(data)
+    const languages = [...new Set(options.map((c) => c.lang))].sort().join(' + ')
+    $('coverageInfo').textContent =
+      translate('Automatische Erkennung · ', 'Automatic recognition · ') +
+      languages +
+      ' · ' +
+      options.length.toLocaleString(locale) +
+      translate(' Karten · ', ' cards · ') +
+      new Set(options.map((c) => c.code)).size +
+      translate(' Sets', ' sets')
+    $('libraryLink').hidden = options.length <= 376
     if (options.length > 500) {
       const search = document.createElement('input')
       search.type = 'search'
-      search.placeholder = 'Name oder Set-ID'
-      search.setAttribute('aria-label', 'Karten suchen')
+      search.placeholder = translate('Name oder Set-ID', 'Name or set ID')
+      search.setAttribute('aria-label', translate('Karten suchen', 'Search cards'))
       $('addCard').before(search)
       function choices() {
         const term = search.value.trim().toLowerCase()
         $('addCard').replaceChildren()
         for (const c of options) {
           if (!term || [c.id, c.original, c.name, c.setName].join(' ').toLowerCase().includes(term))
-            $('addCard').add(new Option(c.id + ' · ' + c.name, c.id))
+            $('addCard').add(new Option(c.id + ' · ' + cardName(c), c.id))
           if ($('addCard').length === 100) break
         }
         $('add').disabled = !$('addCard').length
       }
       search.oninput = choices
       choices()
-      $('libraryLink').hidden = false
-      $('coverageInfo').textContent =
-        'Automatische Erkennung · DE + EN · ' +
-        options.length.toLocaleString('de-DE') +
-        ' Karten · ' +
-        new Set(options.map((c) => c.code)).size +
-        ' Sets'
     } else
       for (const c of options.sort((a, b) => a.id.localeCompare(b.id)))
-        $('addCard').add(new Option(c.id + ' · ' + c.name, c.id))
+        $('addCard').add(new Option(c.id + ' · ' + cardName(c), c.id))
     $('add').disabled = false
     render()
   })
@@ -301,6 +326,7 @@ async function pollSource() {
       })
       if (!r.ok) throw Error('OBS · HTTP ' + r.status)
       const state = await r.json()
+      if (state.bridge) bridgeState(state.bridge)
       $('timing').textContent = 'OBS · ' + searchLabel(state.search)
       const previous = current
       applyState(state)
@@ -315,7 +341,7 @@ async function pollSource() {
             encodeURIComponent(current.id) +
             (current.variant === 'Reverse Holo' ? '?variant=reverse' : ''),
         )
-        if (!details.ok) throw Error('Preise · HTTP ' + details.status)
+        if (!details.ok) throw Error(translate('Preise · HTTP ', 'Prices · HTTP ') + details.status)
         const data = await details.json()
         if (current?.key === key) {
           sales[saleKey(current.id, current.variant)] = data.sales
@@ -327,10 +353,12 @@ async function pollSource() {
         active = ''
         pop.hidden = true
       }
-      $('state').textContent = state.display ? 'OBS · Bestätigt' : 'Warte auf OBS …'
+      $('state').textContent = state.display
+        ? translate('OBS · Bestätigt', 'OBS · Confirmed')
+        : translate('Warte auf OBS …', 'Waiting for OBS …')
     })
   } catch {
-    $('state').textContent = 'OBS · Server nicht erreichbar'
+    $('state').textContent = translate('OBS · Server nicht erreichbar', 'OBS · Server unavailable')
   } finally {
     setTimeout(pollSource, 500)
   }
@@ -347,7 +375,8 @@ function drawRanks(code, id) {
   const rank = ranks[code]
   if (!rank && id) {
     $('rankList').replaceChildren()
-    $('rankTitle').textContent = (catalog[id]?.setName || code) + ' · keine PSA-10-Rangliste'
+    $('rankTitle').textContent =
+      (catalog[id]?.setName || code) + translate(' · keine PSA-10-Rangliste', ' · No PSA 10 ranking')
     return
   }
   if (!rank || !Object.keys(catalog).length) return
@@ -361,9 +390,9 @@ function drawRanks(code, id) {
     row.className = 'rankrow' + (item.id === id ? ' found' : '')
     const name = document.createElement('span'),
       price = document.createElement('b')
-    name.textContent = i + 1 + '. ' + card.name + ' #' + card.number + (item.reverse ? ' RH' : '')
+    name.textContent = i + 1 + '. ' + cardName(card) + ' #' + card.number + (item.reverse ? ' RH' : '')
     row.title = name.textContent
-    price.textContent = item.usd.toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' $'
+    price.textContent = item.usd.toLocaleString(locale, { maximumFractionDigits: 0 }) + ' $'
     row.append(name, price)
     $('rankList').append(row)
   })
@@ -374,7 +403,11 @@ function drawRanks(code, id) {
   link.target = '_blank'
   link.rel = 'noopener'
   note.append(
-    'Richtwerte · ' + rank.coverage + '/' + rank.total + ' Nummern · RH = Reverse Holo',
+    translate('Richtwerte · ', 'Estimates · ') +
+      rank.coverage +
+      '/' +
+      rank.total +
+      translate(' Nummern · RH = Reverse Holo', ' numbers · RH = Reverse Holo'),
     document.createElement('br'),
     link,
     ' · ' + date(rank.asOf),
@@ -413,9 +446,11 @@ function redrawLoupe() {
   const selected = Number($('frameChoice').value)
   const source = selected < 0 ? stack.labels.charCodeAt(y * 498 + x) : selected
   $('origin').textContent =
-    (selected < 0 ? 'Hauptquelle an dieser Stelle · ' : 'Einzelbild · ') +
+    (selected < 0
+      ? translate('Hauptquelle an dieser Stelle · ', 'Main source at this point · ')
+      : translate('Einzelbild · ', 'Single frame · ')) +
     clock(stack.times[source]) +
-    ' · Bild ' +
+    translate(' · Bild ', ' · Frame ') +
     (source + 1)
   $('sourceFrame').disabled = selected >= 0
   $('sourceFrame').onclick = () => {
@@ -429,8 +464,12 @@ function switchFrame() {
   $('marks').hidden = !$('lines').checked
   $('viewLabel').textContent =
     selected < 0
-      ? 'Kombiniert · ' + stack.sources + ' Bildquellen'
-      : 'Einzelbild ' + (selected + 1) + ' · ausgerichtet'
+      ? translate('Kombiniert · ', 'Composite · ') +
+        stack.sources +
+        translate(' Bildquellen', ' source frames')
+      : translate('Einzelbild ', 'Single frame ') +
+        (selected + 1) +
+        translate(' · ausgerichtet', ' · aligned')
   photo.onload = () => {
     redrawLoupe()
     $('corners').replaceChildren()
@@ -445,7 +484,9 @@ function switchFrame() {
       canvas.getContext('2d').drawImage(photo, x, y, 120, 120, 0, 0, 120, 120)
       const btn = document.createElement('button')
       btn.append(canvas)
-      btn.title = (y ? 'Unten' : 'Oben') + (x ? ' rechts' : ' links')
+      btn.title =
+        (y ? translate('Unten', 'Bottom') : translate('Oben', 'Top')) +
+        (x ? translate(' rechts', ' right') : translate(' links', ' left'))
       btn.onclick = () => {
         focus = [(x + 60) / 498, (y + 60) / 668]
         redrawLoupe()
@@ -481,8 +522,8 @@ async function inspect(key) {
     t = frame.time
   const ticket = ++request
   const dialog = $('inspection')
-  $('shotTitle').textContent = catalog[entry.id].name + ' · ' + clock(t)
-  $('stackStatus').textContent = 'Bilder werden ausgerichtet …'
+  $('shotTitle').textContent = cardName(catalog[entry.id]) + ' · ' + clock(t)
+  $('stackStatus').textContent = translate('Bilder werden ausgerichtet …', 'Aligning frames …')
   $('stackBody').hidden = true
   if (!dialog.open) dialog.showModal()
   const shots = [
@@ -501,13 +542,24 @@ async function inspect(key) {
     stack.labels = atob(result.map || '')
     focus = [0.5, 0.5]
     $('stackStatus').textContent = stack.composite
-      ? 'Kombination aus derselben Sichtung. Übergänge können Details verändern. Bei Auffälligkeiten das Einzelbild prüfen.'
-      : 'Zu wenige passende Bilder für eine Kombination. Die Einzelaufnahme bleibt verfügbar.'
+      ? translate(
+          'Kombination aus derselben Sichtung. Übergänge können Details verändern. Bei Auffälligkeiten das Einzelbild prüfen.',
+          'Combined frames from the same sighting. Transitions can affect details. Check the original frame for anything unusual.',
+        )
+      : translate(
+          'Zu wenige passende Bilder für eine Kombination. Die Einzelaufnahme bleibt verfügbar.',
+          'Too few matching frames for a composite. You can still view the single frame.',
+        )
     $('frameChoice').replaceChildren()
-    if (stack.composite) $('frameChoice').add(new Option('Kombination', '-1'))
+    if (stack.composite) $('frameChoice').add(new Option(translate('Kombination', 'Composite'), '-1'))
     stack.times.forEach((time, i) =>
       $('frameChoice').add(
-        new Option((i === 0 ? 'Bestes Bild' : 'Bild ' + (i + 1)) + ' · ' + clock(time), i),
+        new Option(
+          (i === 0 ? translate('Bestes Bild', 'Best frame') : translate('Bild ', 'Frame ') + (i + 1)) +
+            ' · ' +
+            clock(time),
+          i,
+        ),
       ),
     )
     $('stackBody').hidden = false
@@ -531,27 +583,33 @@ async function inspect(key) {
     }
     $('shotReadings').innerHTML = resultRows(report(cap.pool))
     $('shotMeta').textContent =
-      'Bestes Bild · ' +
+      translate('Bestes Bild · ', 'Best frame · ') +
       frame.width +
-      ' px Kartenbreite · ' +
+      translate(' px Kartenbreite · ', ' px card width · ') +
       frame.support +
-      ' % passende Motivbereiche · ' +
+      translate(' % passende Motivbereiche · ', '% matching artwork · ') +
       frame.glare +
-      ' % sehr helle Fläche'
+      translate(' % sehr helle Fläche', '% very bright area')
     switchFrame()
   } catch {
     if (ticket === request)
-      $('stackStatus').textContent =
-        'Bilder nicht mehr verfügbar. Die Karte erneut zeigen oder die Szene abspielen.'
+      $('stackStatus').textContent = translate(
+        'Bilder nicht mehr verfügbar. Die Karte erneut zeigen oder die Szene abspielen.',
+        'Frames no longer available. Show the card again or replay the scene.',
+      )
   }
 }
 $('lines').onchange = () => ($('marks').hidden = !$('lines').checked)
 function showProof(node, number) {
   const result = serverProof
   const lines = [
-    ['Namensfeld', result.name, 'passt'],
-    ['Setzeichen', result.mark, 'passt'],
-    ['Nummer', result.number, '#' + number + ' · ' + result.matches + '/' + result.reads],
+    [translate('Namensfeld', 'Name'), result.name, translate('passt', 'matches')],
+    [translate('Setzeichen', 'Set symbol'), result.mark, translate('passt', 'matches')],
+    [
+      translate('Nummer', 'Number'),
+      result.number,
+      '#' + number + ' · ' + result.matches + '/' + result.reads,
+    ],
   ]
   node.replaceChildren()
   for (const [label, ok, text] of lines) {
@@ -559,17 +617,23 @@ function showProof(node, number) {
       status = document.createElement('span')
     status.textContent = ok
       ? text
-      : label === 'Nummer' && result.conflict
-        ? 'Widerspruch'
-        : label !== 'Namensfeld' && !result.supported
-          ? 'nicht geprüft'
-          : 'offen'
-    status.className = ok ? 'ok' : status.textContent === 'Widerspruch' ? 'warn' : ''
+      : label === translate('Nummer', 'Number') && result.conflict
+        ? translate('Widerspruch', 'Conflict')
+        : label !== translate('Namensfeld', 'Name') && !result.supported
+          ? translate('nicht geprüft', 'not checked')
+          : translate('offen', 'unknown')
+    status.className = ok
+      ? 'ok'
+      : status.textContent === translate('Widerspruch', 'Conflict')
+        ? 'warn'
+        : ''
     row.append(label, status)
     node.append(row)
   }
-  node.title =
-    'Optischer Vergleich mit dem Referenzdruck. Bei der Nummer zählen nur ausreichend lesbare Aufnahmen.'
+  node.title = translate(
+    'Optischer Vergleich mit dem Referenzdruck. Bei der Nummer zählen nur ausreichend lesbare Aufnahmen.',
+    'Optical comparison with the reference print. Only legible frames count towards the number check.',
+  )
 }
 function checkQuality(q, t, stamp, motion) {
   if (!q || !current || !$('quality')) return
@@ -589,18 +653,24 @@ function checkQuality(q, t, stamp, motion) {
   addSample(cap, q, t, stamp, motion, Math.round(t * 60))
   if (motion?.spectral != null)
     $('reflection').textContent = entry.spectral
-      ? 'Diagonale Farbreflexe im Textfeld'
-      : 'Warte auf eindeutigen Reflex'
+      ? translate('Diagonale Farbreflexe im Textfeld', 'Diagonal colour reflections in text area')
+      : translate('Warte auf eindeutigen Reflex', 'Waiting for a clear reflection')
   else if (motion)
     $('reflection').textContent =
-      'Schimmer · ' + (entry.reflex || 'nicht eindeutig') + ' · ' + cap.pool.length + ' Aufnahmen'
+      translate('Schimmer · ', 'Reflection · ') +
+      (displayLabel(entry.reflex) || translate('nicht eindeutig', 'unclear')) +
+      ' · ' +
+      cap.pool.length +
+      translate(' Aufnahmen', ' frames')
 
   const row = document.getElementById(entry.key)
   if (cap.frame && row && !row.querySelector('.inspect')) addInspect(row, entry)
   const view = $('quality')
   if (!view.querySelector('.readings')) {
     view.innerHTML =
-      '<b>Centering · Vorderseite</b><div class="readings"></div><p class="feedback"></p><div class="proof"></div>'
+      '<b>Centering · ' +
+      translate('Vorderseite', 'Front') +
+      '</b><div class="readings"></div><p class="feedback"></p><div class="proof"></div>'
     if (card.hit) addInspect(view, entry)
   }
   if (cap.frame && view.querySelector('button')) view.querySelector('button').disabled = false
@@ -611,20 +681,24 @@ function checkQuality(q, t, stamp, motion) {
   const axes = report(cap.pool)
   const brief = (a) => (a.pct != null ? a.pct + '/' + (100 - a.pct) : '–')
   if ($('edgeSummary'))
-    $('edgeSummary').textContent = 'L/R ' + brief(axes[0]) + ' · O/U ' + brief(axes[1])
+    $('edgeSummary').textContent =
+      'L/R ' + brief(axes[0]) + translate(' · O/U ', ' · T/B ') + brief(axes[1])
   view.querySelector('.readings').innerHTML = resultRows(axes)
   const hint = axes.slice(0, 2).every((a) => a.pct != null || a.direction)
-    ? 'Grobe Randschätzung'
-    : 'Messung läuft'
-  view.querySelector('.feedback').textContent = hint + ' · keine PSA-Note'
-  view.querySelector('.feedback').textContent += ' · Je Achse müssen beide Ränder sichtbar sein.'
+    ? translate('Grobe Randschätzung', 'Approximate border widths')
+    : translate('Messung läuft', 'Measuring')
+  view.querySelector('.feedback').textContent = hint + translate(' · keine PSA-Note', ' · No PSA grade')
+  view.querySelector('.feedback').textContent += translate(
+    ' · Je Achse müssen beide Ränder sichtbar sein.',
+    ' · Both edges on each axis must be visible.',
+  )
   const inspectButton = view.querySelector('button')
   if (inspectButton) inspectButton.disabled = !cap.frame
 }
 function addInspect(parent, r) {
   const btn = document.createElement('button')
   btn.className = 'inspect'
-  btn.textContent = 'Aufnahme & Ecken'
+  btn.textContent = translate('Aufnahme & Ecken', 'Image & corners')
   btn.onclick = () => inspect(r.key)
   parent.append(btn)
 }
@@ -636,7 +710,9 @@ function drawArchive() {
   const filter = $('searchSales').value.trim().toLowerCase()
   const table = document.createElement('table')
   table.innerHTML =
-    '<thead><tr><th>Set · Karte</th><th>Ungraded</th><th>PSA 9</th><th>PSA 10</th></tr></thead>'
+    '<thead><tr><th>Set · ' +
+    translate('Karte', 'Card') +
+    '</th><th>Ungraded</th><th>PSA 9</th><th>PSA 10</th></tr></thead>'
   const body = table.createTBody()
   let count = 0
   for (const [id, prices] of Object.entries(sales).sort(([a], [b]) => a.localeCompare(b))) {
@@ -644,10 +720,17 @@ function drawArchive() {
     if (!c) continue
     count++
     const set = c.setName || c.code
-    if (![c.name, c.original, id, c.code, set].join(' ').toLowerCase().includes(filter)) continue
+    if (![cardName(c), c.original, id, c.code, set].join(' ').toLowerCase().includes(filter)) continue
     const row = body.insertRow()
     row.insertCell().textContent =
-      set + ' · ' + c.lang + ' #' + c.number + ' · ' + c.name + (id.endsWith('#reverse') ? ' · RH' : '')
+      set +
+      ' · ' +
+      c.lang +
+      ' #' +
+      c.number +
+      ' · ' +
+      cardName(c) +
+      (id.endsWith('#reverse') ? ' · RH' : '')
     for (const tier of ['Ungraded', 'PSA 9', 'PSA 10']) {
       const cell = row.insertCell(),
         s = prices[tier]
@@ -667,7 +750,10 @@ function drawArchive() {
       cell.append(link, stamp)
     }
   }
-  $('archiveLabel').textContent = 'Last sold · ' + count + ' Karten · Ungraded / PSA 9 / PSA 10'
+  $('archiveLabel').textContent =
+    'Last sold · ' +
+    count +
+    translate(' Karten · Ungraded / PSA 9 / PSA 10', ' cards · Ungraded / PSA 9 / PSA 10')
   $('soldTable').replaceChildren(table)
 }
 $('searchSales').oninput = drawArchive
@@ -679,24 +765,25 @@ async function refreshMarket() {
     const waiting = data.retryAt * 1000 > Date.now()
     $('market').textContent =
       (data.running
-        ? 'Lade Preise …'
+        ? translate('Lade Preise …', 'Loading prices …')
         : waiting
-          ? 'Abrufpause bis ' + new Date(data.retryAt * 1000).toLocaleTimeString('de-DE')
-          : 'Preisarchiv') +
+          ? translate('Abrufpause bis ', 'Paused until ') +
+            new Date(data.retryAt * 1000).toLocaleTimeString(locale)
+          : translate('Preisarchiv', 'Price archive')) +
       ' · ' +
       data.archive +
-      ' Karten mit Verkäufen · PSA 9 bei ' +
+      translate(' Karten mit Verkäufen · PSA 9 bei ', ' cards with sales · PSA 9 for ') +
       data.psa9 +
-      ' · PSA 10 bei ' +
+      translate(' · PSA 10 bei ', ' · PSA 10 for ') +
       data.psa10 +
-      ' · PSA-Bestand bei ' +
+      translate(' · PSA-Bestand bei ', ' · PSA population for ') +
       data.populations +
       ' · ' +
-      'Cardmarket bei ' +
-      data.cardmarketCards.toLocaleString('de-DE') +
-      ' von ' +
-      data.total.toLocaleString('de-DE') +
-      ' Karten' +
+      translate('Cardmarket bei ', 'Cardmarket for ') +
+      data.cardmarketCards.toLocaleString(locale) +
+      translate(' von ', ' of ') +
+      data.total.toLocaleString(locale) +
+      translate(' Karten', ' cards') +
       (data.transport
         ? ' · ' +
           data.transport.toUpperCase() +
@@ -704,9 +791,9 @@ async function refreshMarket() {
           data.calls24h +
           '/' +
           data.limit +
-          ' Abrufe · ' +
+          translate(' Abrufe · ', ' requests · ') +
           data.reserved +
-          ' für Hits reserviert'
+          translate(' für Hits reserviert', ' reserved for hits')
         : '') +
       (data.errors.length ? ' · ' + data.errors.join(', ') : '')
     if (revision !== null && revision !== data.revision) {

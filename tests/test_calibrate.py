@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import cv2 as cv
 import numpy as np
 
+from pullticker.images import write_image
 from pullticker.recognition import finish
 from scripts.calibrate import calibrate
 
@@ -22,7 +22,7 @@ class FoilTests(unittest.TestCase):
             files = []
             for n in range(4):
                 files.append(root / f"{n}.png")
-                cv.imwrite(str(files[-1]), rng.integers(20, 240, (13, 32), dtype=np.uint8))
+                write_image(files[-1], rng.integers(20, 240, (13, 32), dtype=np.uint8))
             calibrate(files, target)
             templates = finish.load_templates(target)
             with patch.object(finish, "templates", templates):

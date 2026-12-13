@@ -7,11 +7,36 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import faiss as fa
+import numpy as np
+
+from pullticker.cards.build_index import load_index, save_index
+from pullticker.cards.library import set_ids
 from pullticker.cards.sync import sync
 from pullticker.paths import data_directory
 
 
 class DataDirectory(unittest.TestCase):
+    def test_set_selection_is_additive(self):
+        starter = {"sm3-en", "sv03.5-en"}
+        available = starter | {"sm3-de", "sv03.5-de", "base1-en"}
+        self.assertEqual(set_ids(["sv03.5-de"], available, []), starter | {"sv03.5-de"})
+        self.assertEqual(set_ids(["de"], available, []), available - {"base1-en"})
+        self.assertEqual(
+            set_ids(["sm3-de"], available, ["de-sv03.5-026"]), available - {"base1-en"}
+        )
+        self.assertEqual(set_ids(None, available, []), available)
+        with self.assertRaisesRegex(ValueError, "base1-de"):
+            set_ids(["base1-de"], available, [])
+
+    def test_non_ascii_index_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "Kärtchen 日本.faiss"
+            index = fa.IndexFlatL2(3)
+            index.add(np.eye(3, dtype="f"))
+            save_index(index, path)
+            self.assertEqual(load_index(path).ntotal, 3)
+
     def test_data_directory_is_explicit(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve()

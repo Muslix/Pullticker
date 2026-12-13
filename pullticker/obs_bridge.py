@@ -11,6 +11,7 @@ import os
 import statistics
 import sys
 import time
+from contextlib import contextmanager
 from urllib.parse import quote
 
 import requests
@@ -89,6 +90,18 @@ def screenshot(socket, source, width):
     return jpeg
 
 
+def parse_crop(value):
+    if value.startswith("{"):
+        area = json.loads(value)
+    elif "," in value:
+        area = dict(zip(("x", "y", "width", "height"), map(float, value.split(",")), strict=True))
+    else:
+        bounds(value)
+        return value
+    bounds(area)
+    return json.dumps(area, separators=(",", ":"))
+
+
 def forward(session, url, player, crop, stamp, jpeg):
     headers = {
         "Content-Type": "image/jpeg",
@@ -114,17 +127,19 @@ def report(times, elapsed):
     )
 
 
-def stream(socket, session, args):
+def stream(socket, session, args, stop=None, status=None):
     times = []
     last = None
     start = time.monotonic()
     count = failures = 0
-    while True:
+    while stop is None or not stop.is_set():
         t = time.monotonic()
         stamp = time.time()
         try:
             jpeg = screenshot(socket, args.source, args.width)
         except FrameUnavailable as err:
+            if status:
+                status("waiting")
             failures += 1
             if failures == 1 or failures % 30 == 0:
                 print(f"OBS-Bild übersprungen ({err}). Neuer Versuch folgt.", file=sys.stderr)
@@ -133,8 +148,12 @@ def stream(socket, session, args):
             time.sleep(min(2, 2 ** min(failures - 1, 6) / args.fps))
             continue
         failures = 0
+        if stop is not None and stop.is_set():
+            return
         ready = time.monotonic()
         result = forward(session, args.url, args.player, args.crop, stamp, jpeg)
+        if status:
+            status("running")
         done = time.monotonic()
         times.append(tuple(1000 * d for d in (ready - t, done - ready, done - t)))
         count += 1
@@ -165,9 +184,7 @@ def main():
     parser.add_argument("--obs-host", default="127.0.0.1")
     parser.add_argument("--obs-port", type=int, default=4455)
     parser.add_argument("--player", default="obs")
-    parser.add_argument(
-        "--crop", default="full", help="Profil aus sources.json oder JSON mit x, y, width, height"
-    )
+    parser.add_argument("--crop", default="full", help="Profil, x,y,width,height oder JSON")
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--fps", type=float, default=10)
     parser.add_argument(
@@ -183,38 +200,42 @@ def main():
     ):
         parser.error("Sitzungsname, Bildrate, Breite oder Bildanzahl ungültig")
     try:
-        if args.crop.startswith("{"):
-            area = json.loads(args.crop)
-            bounds(area)
-            args.crop = json.dumps(area, separators=(",", ":"))
-        else:
-            bounds(args.crop)
+        args.crop = parse_crop(args.crop)
     except (ValueError, KeyError, TypeError):
         parser.error("Ungültiger Bildausschnitt")
     password = os.getenv("OBS_WEBSOCKET_PASSWORD")
     if password is None and sys.stdin.isatty():
         password = getpass.getpass("OBS-WebSocket-Passwort: ")
-    ws_url = f"ws://{args.obs_host}:{args.obs_port}"
     if not args.list:
         print(f"Overlay {args.url}/overlay?player={quote(args.player)}", flush=True)
+    run(args, password)
+
+
+@contextmanager
+def connection(url, password):
+    with connect(
+        url, proxy=None, compression=None, max_size=16_000_000, open_timeout=5, close_timeout=2
+    ) as socket:
+        identify(socket, password)
+        yield socket
+
+
+def inputs(socket):
+    return [item["inputName"] for item in request(socket, "GetInputList")["inputs"]]
+
+
+def run(args, password, stop=None, status=None):
+    ws_url = f"ws://{args.obs_host}:{args.obs_port}"
     with requests.Session() as session:
         session.trust_env = False
-        while True:
+        while stop is None or not stop.is_set():
             try:
-                with connect(
-                    ws_url,
-                    proxy=None,
-                    compression=None,
-                    max_size=16_000_000,
-                    open_timeout=5,
-                    close_timeout=2,
-                ) as socket:
-                    identify(socket, password)
+                with connection(ws_url, password) as socket:
                     if args.list:
-                        for item in request(socket, "GetInputList")["inputs"]:
-                            print(item["inputName"])
+                        for name in inputs(socket):
+                            print(name)
                         return
-                    stream(socket, session, args)
+                    stream(socket, session, args, stop, status)
                     return
             except (OSError, WebSocketException) as error:
                 if (
@@ -224,7 +245,11 @@ def main():
                 ):
                     raise
                 print(f"Verbindung unterbrochen ({error}). Neuer Versuch in 3 s.", file=sys.stderr)
-                time.sleep(3)
+                if stop is None:
+                    time.sleep(3)
+                else:
+                    status("reconnecting")
+                    stop.wait(3)
 
 
 if __name__ == "__main__":

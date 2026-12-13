@@ -105,7 +105,7 @@ class Engine:
                     key,
                     t,
                     opening.active or "-",
-                    preferred_set=(opening.config or {}).get("set"),
+                    preferred_set=opening.preferred_set(t),
                 )
                 previous = opening.active
                 result = opening.feed(t, observation)

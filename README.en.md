@@ -1,6 +1,6 @@
 # Pullticker
 
-[Deutsch](README.md) · [License](LICENSE) · [Notice](NOTICE)
+[Deutsch](README.md) · [Windows guide](docs/installation.en.md) · [Quick start](#quick-start) · [Connect OBS](#connect-obs) · [License](LICENSE) · [Notice](NOTICE)
 
 Pullticker recognizes Pokémon trading cards in an OBS source or a recording. The Python service confirms matches across frames, counts pulls and compares the estimated card value with the purchase cost. A transparent overlay shows the current card and the running balance.
 
@@ -14,7 +14,7 @@ Pullticker recognizes Pokémon trading cards in an OBS source or a recording. Th
 
 ![Screenshot of the OBS control page with purchase, balance and latest pulls](https://github.com/Muslix/Pullticker/releases/download/bilder/bedienseite.png)
 
-<sub>Screenshots of the running app. The interface is in German. The video is staged, recognition and prices are real (Cardmarket trend of 12 December 2026). Card artwork: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker is an independent project, neither affiliated with nor endorsed by these companies.</sub>
+<sub>Screenshots of the running app. The screenshots show the German interface. The video is staged, recognition and prices are real (Cardmarket trend of 12 December 2026). Card artwork: ©2023 Pokémon / Nintendo / Creatures / GAME FREAK. Pullticker is an independent project, neither affiliated with nor endorsed by these companies.</sub>
 
 ## Quick start
 
@@ -36,13 +36,17 @@ Use Windows x64, x86-64 Linux or WSL2. Install [uv](https://docs.astral.sh/uv/) 
 ./start.sh
 ```
 
-Setup creates a virtual environment and downloads English references for 151 and Burning Shadows from [TCGdex](https://tcgdex.dev/). Run setup again to resume an interrupted installation. On subsequent starts run just the start command.
+Setup creates a virtual environment and downloads 376 English cards from **151** and **Burning Shadows** via [TCGdex](https://tcgdex.dev/). Run setup again to resume an interrupted installation. On subsequent starts run just the start command.
 
-While Pullticker is running, open `http://127.0.0.1:8767` in a browser on the same computer. It is not reachable from outside. Choose a section at the top of the page. The interface is in German:
+**Other sets or German cards?** Stop Pullticker with Ctrl + C. Add German 151 with `.\setup.cmd --sets sv03.5-de` on Windows or `./setup.sh --sets sv03.5-de` on Linux and WSL2. [Choose more sets](#choose-sets).
 
-- **Lokaler Test** (local test) opens your recording in the browser. Adjust the crop around one large, clearly visible card. A roughly square region works best. The first file uses the prepared session. Further files get their own ledger and overlay URL. Reopening the same file restores its pulls. The browser computes an identifier from the file name, size, modification time and samples of the first and last bytes. The file name stays in the browser.
-- **YouTube & Twitch** opens the official player in a separate tab. Use authorized content only. Start playback, return to Pullticker, click “Tab freigeben” and choose the video tab in a browser that reports tab capture, such as desktop Chrome. If embedding is unavailable, use “Beim Anbieter öffnen” where playback is permitted. Some protected content cannot be captured. Only the selected tab is analyzed, without audio. No recording is saved. The provider receives requests from your browser. The URL is carried in the fragment and is not submitted to the local server. “Freigabe beenden” ends sharing. The test has its own `links` ledger. Reset it before a new opening.
-- **OBS** allows edits, costs and manual corrections. The test player can stay closed while OBS runs.
+Open [Pullticker](http://127.0.0.1:8767) in a browser on the same computer. The interface follows the browser language. Switch between German and English at the top right. This reloads the page, so choose the language before starting playback.
+
+**Each source has its own balance.** Select the source, enter the purchase there and click “Apply”.
+
+- **Local test** opens your recording in the browser. Adjust the crop around one large, clearly visible card. A roughly square region works best. The first file uses the prepared session. Further files get their own ledger and overlay URL. Reopening the same file restores its pulls. The browser computes an identifier from the file name, size, modification time and samples of the first and last bytes. The file name stays in the browser.
+- **YouTube & Twitch** uses the official players. Only share content you have permission to use. If “Play here” is available, share the current Pullticker tab and keep the player visible. Only the player is analysed. Alternatively, click “Open video” to launch a second tab. Start playback, return to Pullticker, click “Share tab” and select the video tab. If embedding is unavailable, try “Open on provider site”. Protected content may appear black. Your browser contacts the provider. Analysis receives neither audio nor the video URL and saves no recording. Click “Stop sharing” when done. Reset the separate `links` session before a new opening.
+- **OBS** connects your card camera and shows the results. The server continues working with the browser closed.
 
 Preview the overlay with sample data at `http://127.0.0.1:8767/overlay?demo=1`.
 
@@ -55,8 +59,12 @@ The compute status at `http://127.0.0.1:8767/compute.json` reports feature extra
 ## Connect OBS
 
 1. Enable the password-protected [WebSocket server](https://obsproject.com/kb/remote-control-guide) under Tools. Use a single camera or media input without the overlay.
-2. In a second terminal list inputs and supply the correct name. The password prompt hides input. Set `OBS_WEBSOCKET_PASSWORD` for unattended use.
-3. Place a browser source above the video. Set its URL to `http://127.0.0.1:8767/overlay` and use a size such as 1280 × 720. Use an OBS package with obs-browser support.
+2. Open [Connect to OBS](http://127.0.0.1:8767/?obs), enter the WebSocket password and click “Load sources”. Choose a source and crop and click “Start”. This uses local OBS on port 4455. The bridge keeps running until you click “Stop” or shut down the server. Pullticker keeps the password in memory only for the connection.
+3. Place a browser source above the video in OBS. Set its URL to `http://127.0.0.1:8767/overlay` and use a size such as 1280 × 720. Use `/overlay?lang=en` or `/overlay?lang=de` to override the OBS browser language. Linux requires an OBS package with the browser source.
+
+**Optional command line**
+
+For other ports, remote hosts and measurements, start the bridge in a second terminal. Use one bridge per source. The password prompt hides input. Set `OBS_WEBSOCKET_PASSWORD` for unattended use.
 
 **Windows · PowerShell**
 
@@ -72,7 +80,7 @@ The compute status at `http://127.0.0.1:8767/compute.json` reports feature extra
 .venv/bin/python -m pullticker.obs_bridge --source "Card Camera" --crop opening
 ```
 
-`opening` and `burning` are ready-made crops for 16:9. Use fractions for a custom crop, for example `--crop '{"x":0.2,"y":0,"width":0.58,"height":1}'`. In Windows PowerShell 5.1 put a backslash before every inner quote: `'{\"x\":0.2,…}'`. The bridge defaults to 10 frames per second and OBS port 4455. Use `--obs-host` if WSL networking requires a different address. Keep the WebSocket on a trusted network. Add `--player measurement --frames 150` to measure the time between requesting a screenshot and receiving a server response. Confirmation across frames and rendering add latency.
+The default `full` fits the full frame without stretching it. `opening` and `burning` enlarge a region left of centre in a 16:9 video. For a custom crop use fractions of the frame in the order left, top, width, height. For example, `--crop 0.2,0,0.58,1` works in PowerShell and on Linux. JSON is also supported. The bridge defaults to 10 frames/s and port 4455. Use `--obs-host` to reach OBS on a separate computer or WSL network. Only use WebSocket on a trusted network. Add `--player benchmark --frames 150` to measure the time from frame request to server response in a separate session. Confirmation and overlay rendering take additional time.
 
 The default session is `obs`. Use matching names such as `--player friday`, `/?obs&player=friday` and `/overlay?player=friday` to separate openings. Use one active input per name. The card disappears after 1.5 seconds without frames. The balance remains visible. The overlay polls every 250 ms.
 
@@ -90,9 +98,9 @@ Images are analyzed locally. Card names, sets and numbers or product IDs are sen
 
 Local files live in `data/`. To use an existing collection and saved openings elsewhere, set `PULLTICKER_DATA` to that directory before both setup and startup. In that case omit the `data/` prefix from the paths below.
 
-Pulls, corrections and purchase data are stored in `data/sessions/openings.sqlite3`. Stop the service and copy the entire `data/sessions/` directory for a backup. “Neu starten” clears the current pulls after confirmation and preserves costs. Missing catalog entries are retained. Pack counting is approximate and can miss duplicates or several hits in one pack. Use the controls to correct entries. Each pull keeps its original hit status as prices change. The displayed value follows the price.
+Pulls, corrections and purchase data are stored in `data/sessions/openings.sqlite3`. Stop the service and copy the entire `data/sessions/` directory for a backup. “Start over” clears the current pulls after confirmation and preserves costs. Missing catalog entries are retained. Pack counting is approximate and can miss duplicates or several hits in one pack. Use the controls to correct entries. Each pull keeps its original hit status as prices change. The displayed value follows the price.
 
-For reprints, the full catalogue first checks the set symbol and collector number. If the print is hidden, the set saved in the purchase form can break a tie between similar matches with the same artwork. Select the set, enter the cost (zero is fine) and press “Übernehmen”. If the result remains unclear, show the printed number again.
+For reprints, the full catalogue first checks the set symbol and collector number. If the print is hidden, the set saved in the purchase form can break a tie between similar matches with the same artwork. Select the set, enter the cost (zero is fine) and press “Apply”. Without a purchase, two different ordinary cards counted in quick succession in the same pack and set can break a tie. If the result remains unclear, show the printed number again.
 
 Automatic MEW foil decisions for English 151 cards require local calibration. Provide four high-contrast close-ups of the MEW stamp from your own images, cropped to approximately 32:13, alternating normal and reverse. Restart the service after calibration.
 
@@ -108,14 +116,23 @@ The template stays in `data/calibration/mew.npy`. Burning Shadows uses a separat
 
 ## Known limitations
 
-- **Windows:** The folder path must not contain accents or other special characters, otherwise the server does not start.
-- **OBS:** Always pass `--crop`, for example `--crop opening`. The default `full` recognizes hardly any cards in 16:9.
-- **Reprints:** With the full catalogue, cards whose artwork appears in several sets are sometimes not counted. You can add them by hand.
-- **Language:** The app interface is in German only.
+- Small cards or brief appearances may be missed in the full frame. Try a tighter crop.
+- Reprints with a hidden number can be hard to distinguish. You can add missing pulls manually.
 
-## Extensions and tests
+## Choose sets
 
-Run `.\setup.cmd --full` or `./setup.sh --full` to build an expanded German and English index with many thousands of images. Allow substantial time and storage.
+Stop the server before adding sets and restart it afterwards. On Linux and WSL2 replace `.\setup.cmd` with `./setup.sh` in the following examples.
+
+| Task | Command |
+| --- | --- |
+| List available set IDs, languages and card counts | `.\setup.cmd --list-sets` |
+| Add German 151 and Burning Shadows | `.\setup.cmd --sets sv03.5-de sm3-de` |
+| Add all available German sets | `.\setup.cmd --sets de` |
+| Load all available German and English sets | `.\setup.cmd --full` |
+
+New selections keep previously installed sets. Only TCGdex sets with complete image links are available. Individual downloads may still fail. The full catalogue has about 30,000 cards and needs roughly 4.5 GB of additional space. Existing images are reused and the search index is rebuilt.
+
+## Tests
 
 Run `.\setup.cmd --test` or `./setup.sh --test` to install dependencies and run Python and JavaScript tests without private data or price queries. Use Node.js 22 for JavaScript. `make check` also validates the source archive. `make browser` requires a running server, Chrome and Playwright for Node.
 
@@ -131,7 +148,7 @@ Run `.\setup.cmd --test` or `./setup.sh --test` to install dependencies and run 
 | `scripts/` | Setup, calibration and maintenance |
 | `tests/` | Generated fixtures, Python and browser tests |
 
-The HTTP API accepts a JPEG at `POST /frame` with `X-Player`, `X-Video-Time` in seconds and `X-Crop`. The response contains `card` and `state.balance` with monetary values in cents.
+The HTTP API accepts a JPEG at `POST /frame` with `Content-Type: image/jpeg`, `X-Player` and `X-Video-Time` in seconds. The optional `X-Crop` defaults to `full`. The response contains `card` and `state.balance` with monetary values in cents.
 
 ## License
 

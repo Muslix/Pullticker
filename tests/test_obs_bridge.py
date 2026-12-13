@@ -8,6 +8,15 @@ from pullticker import obs_bridge as bridge
 
 
 class OBSBridge(unittest.TestCase):
+    def test_powershell_crop(self):
+        self.assertEqual(bridge.parse_crop("full"), "full")
+        self.assertEqual(
+            json.loads(bridge.parse_crop("0.2,0,0.58,1")), dict(x=0.2, y=0, width=0.58, height=1)
+        )
+        for value in ("0,0,1", "0,0,1,1,1", "0.5,0,1,1"):
+            with self.assertRaises(ValueError):
+                bridge.parse_crop(value)
+
     def test_password_challenge(self):
         socket = Mock()
         auth = {"salt": "salt", "challenge": "challenge"}

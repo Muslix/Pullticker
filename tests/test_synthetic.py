@@ -10,8 +10,10 @@ from unittest.mock import patch
 import cv2 as cv
 import numpy as np
 
+from pullticker.images import write_image
 from pullticker.recognition.detector import Detector
 from pullticker.recognition.scan import Matcher
+from pullticker.sources import crop
 from tests.fixtures import catalog_fixture, texture
 
 
@@ -20,7 +22,8 @@ class SyntheticRecognition(unittest.TestCase):
     @patch("pullticker.recognition.detector.Matcher")
     def test_reference_path_is_shared_by_centering_and_foil(self, matcher, catalog):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder) / "Prüfung für Karten"
+            root.mkdir()
             catalog.return_value = catalog_fixture()
             paths = {6: root / "first.webp", 1025: root / "second.webp"}
             matcher.return_value.paths = paths
@@ -28,7 +31,7 @@ class SyntheticRecognition(unittest.TestCase):
                 detector = Detector()
             for number, path in paths.items():
                 image = texture(number)
-                self.assertTrue(cv.imwrite(str(path), image))
+                write_image(path, image)
                 frame = np.full((540, 556), 20, np.uint8)
                 frame[63:476, 120:420] = image
                 pose = np.float64([[1, 0, 120], [0, 1, 63]])
@@ -38,6 +41,21 @@ class SyntheticRecognition(unittest.TestCase):
                     self.assertEqual(detector.images[result["card"]["id"]], path)
                     self.assertIsNotNone(result["reflection"])
                 detector.reset("fixture")
+
+    def test_full_frame_preserves_proportions(self):
+        for h, w in ((720, 1280), (1280, 720), (720, 742)):
+            image = np.full((h, w, 3), 255, np.uint8)
+            cv.circle(image, (w // 2, h // 2), 120, (0, 128, 255), -1)
+            output = crop(image, "full")
+            self.assertEqual(output.shape, (720, 742, 3))
+            x, y, width, height = cv.boundingRect((output[:, :, 1] == 128).astype("uint8"))
+            self.assertAlmostEqual(width, height, delta=2)
+            self.assertAlmostEqual(x + width / 2, 371, delta=1)
+            self.assertAlmostEqual(y + height / 2, 360, delta=1)
+            if w == 1280:
+                self.assertFalse(output[:151].any())
+                self.assertTrue(output[151:568].any())
+                self.assertFalse(output[568:].any())
 
     def test_motion_and_unknown(self):
         images = [texture(key) for key in (1, 2, 6)]

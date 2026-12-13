@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2 as cv
 import numpy as np
 
 from pullticker.cards.library import path, root, selection
+from pullticker.images import read_image
 
 cv.setNumThreads(1)
 
@@ -19,7 +19,7 @@ def extract(r):
     dest = file(r)
     if dest.exists() or not path(r).exists():
         return
-    img = cv.resize(cv.imread(str(path(r)), 0), (300, 413), interpolation=cv.INTER_AREA)
+    img = cv.resize(read_image(path(r), 0), (300, 413), interpolation=cv.INTER_AREA)
     pts, d = cv.SIFT_create(nfeatures=370, contrastThreshold=0.025).detectAndCompute(img, None)
     if d is None:
         return
@@ -38,13 +38,12 @@ def extract(r):
     tmp.replace(dest)
 
 
-if __name__ == "__main__":
-    cards = selection()
+def run(cards):
+    pending = [r for r in cards if not file(r).exists() and path(r).exists()]
+    print("Preparing", len(pending), "references", flush=True)
     with ThreadPoolExecutor(10) as pool:
-        while True:
-            pending = [r for r in cards if not file(r).exists() and path(r).exists()]
-            print(len(pending), len(list(root.glob("*.npy"))), flush=True)
-            list(pool.map(extract, pending))
-            if not pending and (root / "missing.json").exists():
-                break
-            time.sleep(2)
+        list(pool.map(extract, pending))
+
+
+if __name__ == "__main__":
+    run(selection())

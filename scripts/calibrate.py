@@ -8,13 +8,14 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
+from pullticker.images import read_image
 from pullticker.paths import DATA
 
 
 def calibrate(files, destination):
     templates = []
     for path in files:
-        img = cv.imread(str(path), cv.IMREAD_GRAYSCALE)
+        img = read_image(path, cv.IMREAD_GRAYSCALE)
         if img is None or min(img.shape) < 8 or not 1.8 <= img.shape[1] / img.shape[0] <= 3.2:
             raise ValueError(f"{path} ist kein geeigneter Ausschnitt des MEW-Aufdrucks")
         tile = cv.resize(img, (32, 13), interpolation=cv.INTER_AREA)

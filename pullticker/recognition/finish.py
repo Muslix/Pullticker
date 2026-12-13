@@ -8,6 +8,7 @@ from functools import lru_cache
 import cv2 as cv
 import numpy as np
 
+from pullticker.images import read_image
 from pullticker.paths import DATA
 
 root = DATA / "calibration"
@@ -56,7 +57,7 @@ def finish(frame, matrix):
 @lru_cache(maxsize=207)
 def reference(path):
     return cv.resize(
-        cv.imread(str(path)),
+        read_image(path),
         (120, 165),
         interpolation=cv.INTER_AREA,
     )

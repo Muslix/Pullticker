@@ -12,24 +12,24 @@ $(live ? 'obsBtn' : burning ? 'busBtn' : 'mewBtn').classList.add('chosen')
 if (live) {
   document.body.classList.add('obs')
   for (const id of ['v', 'fileSettings', 'videoControls']) $(id).hidden = true
-  $('state').textContent = 'Warte auf OBS …'
-  $('count').textContent = 'Externe Quelle'
-  $('timing').textContent = 'Ausschnitt über die OBS-Brücke'
+  $('state').textContent = translate('Warte auf OBS …', 'Waiting for OBS …')
+  $('count').textContent = translate('Externe Quelle', 'External source')
+  $('timing').textContent = translate('Ausschnitt über die OBS-Brücke', 'Crop via OBS bridge')
 }
 function searchLabel(mode) {
-  if (mode === 'CV-CUDA') return 'CV-CUDA + GPU-Suche'
-  if (mode === 'CV-CUDA/CPU') return 'CV-CUDA + CPU-Suche'
-  return mode + '-Suche'
+  if (mode === 'CV-CUDA') return translate('CV-CUDA + GPU-Suche', 'CV-CUDA + GPU search')
+  if (mode === 'CV-CUDA/CPU') return translate('CV-CUDA + CPU-Suche', 'CV-CUDA + CPU search')
+  return mode + translate('-Suche', ' search')
 }
 const ctx = document.createElement('canvas').getContext('2d')
 ctx.canvas.width = 742
 ctx.canvas.height = 720
-const euro = (n) => (n == null ? '–' : n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }))
+const euro = (n) => (n == null ? '–' : n.toLocaleString(locale, { style: 'currency', currency: 'EUR' }))
 const clock = (t) =>
   t > 1e9
-    ? new Date(t * 1000).toLocaleTimeString('de-DE')
+    ? new Date(t * 1000).toLocaleTimeString(locale)
     : Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
-const date = (d) => d.split('-').reverse().join('.')
+const date = (d) => translate(d.split('-').reverse().join('.'), d)
 const initial = $('details').innerHTML
 let epoch = 0,
   busy = false,
@@ -49,12 +49,12 @@ function reset() {
   lastStats = -1
   clearOutline()
   pop.hidden = true
-  $('badge').textContent = 'Kartenprüfung'
-  $('hero').innerHTML = '<p>Warte auf eine Karte …</p>'
+  $('badge').textContent = translate('Kartenprüfung', 'Card details')
+  $('hero').innerHTML = translate('<p>Warte auf eine Karte …</p>', '<p>Waiting for a card …</p>')
   $('details').innerHTML = initial
   $('points').textContent = ''
-  $('count').textContent = '0 Bilder geprüft'
-  $('timing').textContent = 'Lokale Bildanalyse'
+  $('count').textContent = translate('0 Bilder geprüft', '0 frames analysed')
+  $('timing').textContent = translate('Lokale Bildanalyse', 'Local image analysis')
 }
 let sales = {}
 fetch('/sales.json', { cache: 'no-store' })
@@ -67,9 +67,12 @@ fetch('/sales.json', { cache: 'no-store' })
 let shownVariant
 const saleKey = (id, variant) => (variant === 'Reverse Holo' ? id + '#reverse' : id)
 function show(c, t, note, population) {
-  const pic = '<img src="/en/' + encodeURIComponent(c.id) + '.webp" alt="' + html(c.name) + '">'
+  note = displayLabel(note)
+  const pic = '<img src="/en/' + encodeURIComponent(c.id) + '.webp" alt="' + html(cardName(c)) + '">'
   $('hero').innerHTML = pic
-  $('badge').textContent = c.hit ? '★ Hit · ' + clock(t) : 'Bestätigt · ' + clock(t)
+  $('badge').textContent = c.hit
+    ? '★ Hit · ' + clock(t)
+    : translate('Bestätigt · ', 'Confirmed · ') + clock(t)
   const sold = sales[saleKey(c.id, current.variant)] || {}
   shownVariant = current.variant
   const tiers = ['Ungraded', 'PSA 9', 'PSA 10']
@@ -77,7 +80,12 @@ function show(c, t, note, population) {
     tiers
       .map((g) => {
         const sale = sold[g]
-        if (!sale) return '<div class="row">' + g + ' <span>Kein Beleg</span>–</div>'
+        if (!sale)
+          return (
+            '<div class="row">' +
+            g +
+            translate(' <span>Kein Beleg</span>–</div>', ' <span>No record</span>–</div>')
+          )
         return (
           '<div class="row">' +
           g +
@@ -90,12 +98,17 @@ function show(c, t, note, population) {
       })
       .join('') +
     (Object.keys(sold).length
-      ? '<p>Jüngste erfasste Einzelverkäufe im Archiv. Neuere Verkäufe möglich.</p>'
-      : '<p>Kein bestätigter Einzelverkauf verfügbar.</p>')
+      ? translate(
+          '<p>Jüngste erfasste Einzelverkäufe im Archiv. Neuere Verkäufe möglich.</p>',
+          '<p>Latest recorded sales. More recent sales may exist.</p>',
+        )
+      : translate(
+          '<p>Kein bestätigter Einzelverkauf verfügbar.</p>',
+          '<p>No confirmed sale available.</p>',
+        ))
   $('details').innerHTML =
     '<small>' +
-    html(c.original) +
-    ' · ' +
+    (cardName(c) === c.original ? '' : html(c.original) + ' · ') +
     html(c.setName || c.code) +
     ' · ' +
     html(c.lang || 'EN') +
@@ -106,16 +119,21 @@ function show(c, t, note, population) {
     '/' +
     html(c.total) +
     '</small><h2>' +
-    html(c.name) +
+    html(cardName(c)) +
     '</h2>' +
-    html(c.rarity) +
+    html(displayLabel(c.rarity)) +
     '<hr><div class="row">CM-Trend <b id="detailPrice">' +
     euro(c.price) +
-    '</b></div><div class="row"><span>Ø 30 Tage</span><span id="detailAvg">' +
+    '</b></div><div class="row"><span>' +
+    translate('Ø 30 Tage', '30-day avg') +
+    '</span><span id="detailAvg">' +
     euro(c.avg) +
-    '</span></div><p>Stand ' +
-    html(date(c.date) || 'unbekannt') +
-    '</p><hr><label>Last sold · Archiv</label>' +
+    translate('</span></div><p>Stand ', '</span></div><p>As of ') +
+    html(date(c.date) || translate('unbekannt', 'unknown')) +
+    translate(
+      '</p><hr><label>Last sold · Archiv</label>',
+      '</p><hr><label>Last sold · Archive</label>',
+    ) +
     lines
   for (const [tier, sale] of Object.entries(sold)) {
     if (!tiers.includes(tier)) continue
@@ -136,14 +154,16 @@ function show(c, t, note, population) {
   pop.className = c.hit ? 'hit' : ''
   pop.innerHTML =
     (c.hit ? '★ ' : '') +
-    html(c.name) +
+    html(cardName(c)) +
     ' · ' +
     html(c.setName || c.code) +
     ' ' +
     html(c.lang || 'EN') +
     ' #' +
     html(c.number) +
-    (Object.keys(sold).length ? '<span>Last sold · Archiv</span>' : '') +
+    (Object.keys(sold).length
+      ? translate('<span>Last sold · Archiv</span>', '<span>Last sold · Archive</span>')
+      : '') +
     tiers
       .filter((g) => sold[g])
       .map(
@@ -162,20 +182,24 @@ function show(c, t, note, population) {
       .join('') +
     '<b id="popupPrice">' +
     euro(c.price) +
-    '</b><span>Cardmarket-Trend</span>'
+    translate('</b><span>Cardmarket-Trend</span>', '</b><span>Cardmarket trend</span>')
   pop.hidden = false
 
-  $('notice').textContent = c.name + ' · ' + note + (current?.pack ? ' · Stapel ' + current.pack : '')
+  $('notice').textContent =
+    cardName(c) +
+    ' · ' +
+    note +
+    (current?.pack ? translate(' · Stapel ', ' · Pack ') + current.pack : '')
   drawRanks(c.setKey, c.id)
   if (population?.psa_total != null) {
     const summary = document.createElement('p')
     summary.textContent =
-      'PSA-Bestand · ' +
-      population.psa_total.toLocaleString('de-DE') +
-      ' insgesamt · ' +
+      translate('PSA-Bestand · ', 'PSA population · ') +
+      population.psa_total.toLocaleString(locale) +
+      translate(' insgesamt · ', ' total · ') +
       (population.psa_10 ?? '–') +
-      ' mit PSA 10 · ' +
-      (population.psa_last_updated || 'Datum offen')
+      translate(' mit PSA 10 · ', ' graded PSA 10 · ') +
+      (population.psa_last_updated || translate('Datum offen', 'Date unknown'))
     $('details').append(summary)
   }
   $('details').insertAdjacentHTML('afterbegin', '<div id="quality"></div>')
@@ -213,10 +237,10 @@ const inputName = linkMode
       ? 'burning'
       : 'opening'
 const basePlayer = params.get('player') || inputName
-if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(basePlayer)) throw Error('Ungültiger Sitzungsname')
+if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(basePlayer))
+  throw Error(translate('Ungültiger Sitzungsname', 'Invalid session name'))
 const recording = params.get('recording')
-let playerKey =
-  !live && !linkMode && /^[a-f0-9]{48}$/.test(recording) ? 'file-' + recording : basePlayer
+let playerKey = !live && !linkMode && /^[a-f0-9]{48}$/.test(recording) ? 'file-' + recording : basePlayer
 const sampleTime = (t) => (live || linkMode ? Date.now() / 1000 : t)
 $('overlayLink').href = '/overlay?player=' + playerKey
 const source = busSource ? 'burning' : params.get('crop') || 'opening'
@@ -233,7 +257,7 @@ function setCrop(area) {
     area.x + area.width > 1.000001 ||
     area.y + area.height > 1.000001
   )
-    throw Error('Ausschnitt liegt außerhalb des Bildes')
+    throw Error(translate('Ausschnitt liegt außerhalb des Bildes', 'Crop is outside the frame'))
   roi = area
   for (const field of ['x', 'y', 'width', 'height']) $(field).value = Math.round(area[field] * 1000) / 10
 }
@@ -267,7 +291,7 @@ function clearOutline() {
   outlineTime = -1
 }
 $('showFrame').onchange = clearOutline
-function drawOutline(q, t) {
+function drawOutline(q, t, fit) {
   if (!$('showFrame').checked || !q?.quad) return
   const w = v.videoWidth,
     h = v.videoHeight
@@ -275,9 +299,8 @@ function drawOutline(q, t) {
   $('cardBounds').setAttribute(
     'points',
     q.quad
-      .map(([x, y]) =>
-        [(roi.x + (x * roi.width) / 556) * w, (roi.y + (y * roi.height) / 540) * h].join(','),
-      )
+      .map(fit.project)
+      .map((point) => point.join(','))
       .join(' '),
   )
   $('cardBounds').classList.toggle('estimated', !q.allEdges)
@@ -294,17 +317,10 @@ async function scan(t = v.currentTime) {
   try {
     const w = v.videoWidth,
       h = v.videoHeight
-    ctx.drawImage(
-      v,
-      roi.x * w,
-      roi.y * h,
-      roi.width * w,
-      roi.height * h,
-      0,
-      0,
-      ctx.canvas.width,
-      ctx.canvas.height,
-    )
+    const fit = fitFrame(roi, w, h, ctx.canvas.width, ctx.canvas.height)
+    ctx.fillStyle = 'black'
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    ctx.drawImage(v, ...fit.draw)
     const blob = await new Promise((r) => ctx.canvas.toBlob(r, 'image/jpeg', 0.93))
     if (key !== epoch) return
     await serial(async () => {
@@ -315,8 +331,12 @@ async function scan(t = v.currentTime) {
         body: blob,
         signal: AbortSignal.timeout(3500),
       })
-      if (response.status === 409) throw Error('Sitzung fehlt. Bitte den Player neu laden.')
-      if (!response.ok) throw Error('Bildanalyse · HTTP ' + response.status)
+      if (response.status === 409)
+        throw Error(
+          translate('Sitzung fehlt. Bitte den Player neu laden.', 'Session missing. Reload the player.'),
+        )
+      if (!response.ok)
+        throw Error(translate('Bildanalyse · HTTP ', 'Analysis · HTTP ') + response.status)
       const { card, ms, samples, search, state, proof, sales: sold, population } = await response.json()
       if (key !== epoch) return
       frameCount++
@@ -325,7 +345,7 @@ async function scan(t = v.currentTime) {
       if (!card) {
         if (active) {
           pop.hidden = true
-          $('badge').textContent = 'Zuletzt bestätigt'
+          $('badge').textContent = translate('Zuletzt bestätigt', 'Last confirmed')
         }
         active = ''
       } else if (samples.length) {
@@ -337,22 +357,27 @@ async function scan(t = v.currentTime) {
         lastSeen = t
         updateVariant()
         const last = samples.at(-1)
-        drawOutline(last.quality, t)
+        drawOutline(last.quality, t, fit)
         for (const f of samples) checkQuality(f.quality, f.t, f.stamp, f.reflection)
-        $('points').textContent = last.points + ' Punkte'
+        $('points').textContent = last.points + translate(' Punkte', ' points')
       }
       if (outlineTime >= 0 && t - outlineTime > 0.19) clearOutline()
       if (t - lastStats >= 0.45 || v.paused) {
         lastStats = t
-        $('count').textContent = frameCount + ' Bilder geprüft'
-        $('timing').textContent = ms + ' ms Analyse · ' + searchLabel(search)
+        $('count').textContent = frameCount + translate(' Bilder geprüft', ' frames analysed')
+        $('timing').textContent =
+          ms + translate(' ms Analyse · ', ' ms analysis · ') + searchLabel(search)
       }
-      $('state').textContent = v.paused ? 'Pause' : active ? 'Bestätigt' : 'Suche'
+      $('state').textContent = v.paused
+        ? translate('Pause', 'Paused')
+        : active
+          ? translate('Bestätigt', 'Confirmed')
+          : translate('Suche', 'Searching')
     })
   } catch (error) {
     if (key === epoch) {
       failure(error)
-      $('state').textContent = 'Analysefehler'
+      $('state').textContent = translate('Analysefehler', 'Analysis failed')
       clearOutline()
       pop.hidden = true
       active = ''
@@ -366,8 +391,12 @@ v.onseeking = () => {
   if (dataReady) command('seek')
 }
 v.onseeked = () => scan()
-v.onpause = () => ($('state').textContent = 'Pause')
-v.onerror = () => ($('state').textContent = 'Aufnahme konnte nicht gelesen werden')
+v.onpause = () => ($('state').textContent = translate('Pause', 'Paused'))
+v.onerror = () =>
+  ($('state').textContent = translate(
+    'Aufnahme konnte nicht gelesen werden',
+    'Unable to read recording',
+  ))
 // Keep file names and bytes local. Sample the ends to distinguish repeated camera file names.
 async function recordingId(file) {
   const identity = JSON.stringify([basePlayer, file.name, file.size, file.lastModified])
@@ -390,7 +419,7 @@ $('recording').onchange = async () => {
         headers: { 'X-Player': basePlayer, 'Content-Type': 'application/json' },
         body: JSON.stringify({ op: 'recording', fingerprint }),
       })
-      if (!r.ok) throw Error('Aufnahme · HTTP ' + r.status)
+      if (!r.ok) throw Error(translate('Aufnahme · HTTP ', 'Recording · HTTP ') + r.status)
       const { player, state } = await r.json()
       const url = new URL(location.href)
       if (player === basePlayer) url.searchParams.delete('recording')
@@ -404,10 +433,13 @@ $('recording').onchange = async () => {
       restoreProducts()
       if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src)
       v.src = URL.createObjectURL(file)
-      $('state').textContent = 'Bereit'
+      $('state').textContent = translate('Bereit', 'Ready')
     })
   } catch {
-    $('state').textContent = 'Aufnahme konnte nicht geöffnet werden'
+    $('state').textContent = translate(
+      'Aufnahme konnte nicht geöffnet werden',
+      'Unable to open recording',
+    )
   } finally {
     input.disabled = false
   }

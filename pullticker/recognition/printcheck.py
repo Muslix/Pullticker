@@ -10,6 +10,7 @@ import cv2 as cv
 import numpy as np
 
 from pullticker.cards.library import key, path, root, selection
+from pullticker.images import read_image
 
 
 # Coordinates in 600 x 826 reference space. Number crops exclude the denominator.
@@ -48,7 +49,7 @@ def build():
     ]
 
     def crop(r):
-        gray = cv.imread(str(path(r)), 0)
+        gray = read_image(path(r), 0)
         # Match the softness of the stream even on sharp reference scans.
         tiny = cv.resize(gray, (300, 413), interpolation=cv.INTER_AREA)
         footer = band(cv.resize(tiny[367:], (600, 92)))

@@ -87,6 +87,9 @@ class Reprints(unittest.TestCase):
         self.assertEqual(self.choose("two-en"), self.b)
         self.matcher.same_art.return_value = False
         self.assertIsNone(self.choose("two-en"))
+        self.matcher.same_art.return_value = True
+        self.b = (68, 2)
+        self.assertEqual(self.choose("two-en"), self.a)
         self.b = (26, 2)
         self.assertEqual(self.choose("two-en"), self.a)
 

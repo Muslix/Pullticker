@@ -26,4 +26,10 @@ def crop(frame, roi):
     part = frame[top : top + round(h * height), left : left + round(w * width)]
     if not part.size:
         raise ValueError("Leerer Ausschnitt")
-    return cv.resize(part, (742, 720))
+    # Match the browser's letterbox transform. Stretching a 16:9 image
+    # changes the card proportions and breaks geometric verification.
+    scale = min(742 / part.shape[1], 720 / part.shape[0])
+    w, h = (max(1, round(d * scale)) for d in (part.shape[1], part.shape[0]))
+    left, top = (742 - w) // 2, (720 - h) // 2
+    resized = cv.resize(part, (w, h), interpolation=cv.INTER_AREA)
+    return cv.copyMakeBorder(resized, top, 720 - top - h, left, 742 - left - w, cv.BORDER_CONSTANT)

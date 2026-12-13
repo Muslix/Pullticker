@@ -3,7 +3,6 @@
 """Generate the EN/DE coverage report from a single TCGdex snapshot."""
 
 import csv
-import datetime
 import json
 from collections import Counter, defaultdict
 
@@ -11,7 +10,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from pullticker.paths import DATA, WEB
+from pullticker.cards.library import inventory_day
+from pullticker.paths import DATA
 
 root = DATA / "inventory"
 cache = root / "cache"
@@ -22,7 +22,7 @@ def load(lang, r):
     return json.loads((cache / f"{lang}_{r}.json").read_text())
 
 
-day = datetime.date.fromtimestamp((cache / "en_cards.json").stat().st_mtime).isoformat()
+day = inventory_day()
 sets = {lang: {x["id"]: x for x in load(lang, "sets")} for lang in langs}
 series = {lang: {s["id"]: s["name"] for s in load(lang, "series")} for lang in langs}
 sid = {}
@@ -186,8 +186,7 @@ other = sum(not r[6] and r[3] in links["de" if r[0] == "EN" else "en"] for r in 
 miss = sum(max(0, (total(k, lang) or 0) - count(k, lang)) for lang in langs for k in regular)
 extra = sum(count(k, lang) for lang in langs for k in regular if k not in sets[lang])
 assert n == sum(a[2] for a in sums.values()) and pics == sum(bool(r[6]) for r in records)
-print(sums, n, pics, miss, extra, other, len(regular), len(pocket), len(links["de"] | links["en"]))
-print(*byseries, sep="\n")
+print(len(regular), "sets in inventory,", pics, "image links", flush=True)
 
 
 def fmt(n):
@@ -402,11 +401,3 @@ assert (
     check["Sets"].max_row == len(regular) + 1 and check["Fehlende Bilder"].max_row == n - pics + 1
 )
 check.close()
-page = (
-    (WEB / "inventory.html")
-    .read_text()
-    .replace("__TOTAL__", str(len(rows)))
-    .replace("__CARDS__", fmt(n))
-    .replace("__DAY__", day)
-)
-(root / "index.html").write_text(page.replace("__ROWS__", json.dumps(rows).replace("<", r"\u003c")))

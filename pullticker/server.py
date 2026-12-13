@@ -17,7 +17,9 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import cv2 as cv
 import numpy as np
 
+from pullticker.cards.library import inventory_day, rows
 from pullticker.engine import Engine
+from pullticker.obs_control import ObsControl
 from pullticker.paths import DATA, ROOT, WEB
 from pullticker.pricing.reports import prices_csv
 from pullticker.recognition.fusion import inspect
@@ -113,6 +115,8 @@ class Handler(BaseHTTPRequestHandler):
                 state = {k: state[k] for k in ("display", "balance")}
             elif query.get("view") == ["control"]:
                 state["search"] = engine.detector.matcher.mode
+                if hasattr(self.server, "obs"):
+                    state["bridge"] = self.server.obs.state(player)
             return self.reply(state)
         if url.startswith("/prices/"):
             card = unquote(url[8:])
@@ -151,8 +155,28 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(buf)
             return
+        if url == "/sets":
+            # Use the current UI even with an inventory created by an older version.
+            try:
+                sets = list(rows("Sets"))
+                day = inventory_day()
+            except FileNotFoundError:
+                return self.send_error(404)
+            count = sum(int(r[5]) + int(r[10]) for r in sets)
+            template = (WEB / "inventory.html").read_text(encoding="utf-8")
+            buf = (
+                template.replace("__TOTAL__", str(len(sets)))
+                .replace("__DAY__", day)
+                .replace("__CARDS__", str(count))
+                .replace("__ROWS__", json.dumps(sets).replace("<", r"\u003c"))
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(buf)))
+            self.end_headers()
+            self.wfile.write(buf)
+            return
         reports = {
-            "/sets": ("index.html", "text/html; charset=utf-8"),
             "/sets.xlsx": (
                 "Pullticker-Setkatalog.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -165,7 +189,15 @@ class Handler(BaseHTTPRequestHandler):
         elif url in reports:
             name, mime = reports[url]
             path = DATA / "inventory" / name
-        elif url in ("/opening.js", "/view.js", "/player.js", "/links.js", "/capture.js"):
+        elif url in (
+            "/obs.js",
+            "/i18n.js",
+            "/opening.js",
+            "/view.js",
+            "/player.js",
+            "/links.js",
+            "/capture.js",
+        ):
             path, mime = WEB / url[1:], "text/javascript"
         elif url == "/link-player":
             path, mime = WEB / "link-player.html", "text/html; charset=utf-8"
@@ -229,6 +261,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         limit = {
             "/inspect": 1024,
+            "/obs": 8192,
             "/detect": 500000,
             "/match": 500000,
             "/frame": 10000000,
@@ -250,6 +283,13 @@ class Handler(BaseHTTPRequestHandler):
         key = self.headers.get("X-Player", "")
         if not NAME.fullmatch(key):
             return self.send_error(400)
+        if self.path == "/obs":
+            if (
+                self.headers.get_content_type() != "application/json"
+                or self.headers.get("Origin") != "http://" + self.headers["Host"]
+            ):
+                return self.send_error(403)
+            return self.reply(self.server.obs.action(key, json.loads(data)))
         if self.path == "/session":
             if self.headers.get_content_type() != "application/json":
                 return self.send_error(400)
@@ -287,6 +327,7 @@ def bind(port):
 
 def serve(server, engine):
     server.engine = engine
+    server.obs = ObsControl(server.server_port)
     print(f"http://127.0.0.1:{server.server_port}", flush=True)
     server.serve_forever()
 
@@ -302,6 +343,7 @@ def main():
             for alias in os.getenv("PULLTICKER_ALIASES", "").split(",")
             if alias
         ]
+        print("Katalog wird geladen / Loading catalogue ...", flush=True)
         engine = Engine(db_path=os.getenv("PULLTICKER_DB", DATA / "sessions/openings.sqlite3"))
         if os.getenv("PULLTICKER_REFRESH", "1") != "0":
             engine.market.start()

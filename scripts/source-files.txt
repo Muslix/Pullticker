@@ -20,7 +20,9 @@ pullticker/cards/prepare.py
 pullticker/cards/products.json
 pullticker/cards/sync.py
 pullticker/engine.py
+pullticker/images.py
 pullticker/obs_bridge.py
+pullticker/obs_control.py
 pullticker/opening.py
 pullticker/paths.py
 pullticker/pricing/__init__.py
@@ -88,10 +90,12 @@ tests/test_sessions.py
 tests/test_synthetic.py
 tests/test_tracking.py
 web/capture.js
+web/i18n.js
 web/index.html
 web/inventory.html
 web/link-player.html
 web/links.js
+web/obs.js
 web/opening.js
 web/overlay.html
 web/player.js

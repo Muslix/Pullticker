@@ -7,9 +7,10 @@ import cv2 as cv
 import faiss as fa
 import numpy as np
 
-from pullticker.cards.build_index import STRIDE, read
+from pullticker.cards.build_index import STRIDE, load_index, read
 from pullticker.cards.catalog import index_rows, number
 from pullticker.cards.library import path, root
+from pullticker.images import read_image
 from pullticker.recognition.printcheck import footer_reading
 from pullticker.recognition.scan import AcceleratedMatcher, refine
 
@@ -24,7 +25,7 @@ class GlobalMatcher(AcceleratedMatcher):
             self.groups[r[3]].append(i)
             self.paths[number(r)] = path(r)
             self.records[number(r)] = r
-        self.index = fa.read_index(str(root / "cards.faiss"))
+        self.index = load_index(root / "cards.faiss")
         fa.extract_index_ivf(self.index).nprobe = 5
 
     def make_gpu(self):
@@ -50,7 +51,7 @@ class GlobalMatcher(AcceleratedMatcher):
 
     @lru_cache(maxsize=96)
     def print_band(self, num):
-        ref = cv.imread(str(self.paths[num]), 0)
+        ref = read_image(self.paths[num], 0)
         return self.band(cv.resize(ref, (300, 413), interpolation=cv.INTER_AREA))
 
     def language(self, frame, pair):
@@ -121,7 +122,7 @@ class GlobalMatcher(AcceleratedMatcher):
         return float(cv.matchTemplate(self.band(patch), expected, cv.TM_CCOEFF_NORMED).max())
 
     def select_print(self, frame, scores, preferred_set):
-        """Use a saved purchase only to break ties between plausible reprints."""
+        """Only break ties between plausible reprints after checking the print."""
         top = scores[0]
         lang, _, _, cid, _, name = self.records[top[1]][:6]
         candidates = [top]
@@ -147,12 +148,17 @@ class GlobalMatcher(AcceleratedMatcher):
             strength, index = evidence[0]
             if strength >= threshold and strength - evidence[1][0] >= 0.045:
                 return candidates[index]
+        if not close:
+            return top
         selected = [
-            s for s in candidates if self.records[s[1]][2] + "-" + lang.lower() == preferred_set
+            s
+            for s in candidates
+            if top[0] - s[0] < max(3, top[0] * 0.075)
+            and self.records[s[1]][2] + "-" + lang.lower() == preferred_set
         ]
         if len(selected) == 1:
             return selected[0]
-        return None if close else top
+        return None
 
     def detect(self, frame, geometry=True, checks=None, projective=True, preferred_set=None):
         pts, d = self.frame_features(frame)

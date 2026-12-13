@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 import requests
 
+from pullticker.images import read_image, write_image
 from pullticker.paths import DATA
 
 local = threading.local()
@@ -26,6 +27,8 @@ def fetch(url, path, refresh=False):
                 delay = r.headers.get("Retry-After", "30")
                 time.sleep(int(delay) if delay.isdigit() else 30)
                 continue
+            if r.status_code == 404 and path.suffix == ".webp":
+                break
             r.raise_for_status()
             if path.suffix == ".json":
                 r.json()
@@ -37,7 +40,8 @@ def fetch(url, path, refresh=False):
             return
         except (requests.RequestException, ValueError):
             time.sleep(wait)
-    print("Fehlt", path)
+    if path.suffix != ".webp":  # A PNG fallback follows a failed WebP request.
+        print("Fehlt", path)
 
 
 def sync(directory, sid):
@@ -59,7 +63,7 @@ def sync(directory, sid):
             png = file.with_suffix(".png")
             fetch(image + "/high.png", png)
             if png.exists():
-                cv2.imwrite(str(file.with_suffix(".webp")), cv2.imread(str(png)))
+                write_image(file.with_suffix(".webp"), read_image(png))
         price = file.with_suffix(".json")
         fetch(
             api + "en/cards/" + card["id"],

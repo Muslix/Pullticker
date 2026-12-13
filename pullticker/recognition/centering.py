@@ -7,6 +7,7 @@ from functools import lru_cache
 import cv2 as cv
 import numpy as np
 
+from pullticker.images import read_image
 from pullticker.recognition.fusion import retain
 
 SIDES = ("left", "right", "top", "bottom")
@@ -14,7 +15,7 @@ SIDES = ("left", "right", "top", "bottom")
 
 @lru_cache(maxsize=64)
 def reference(path):
-    return cv.resize(cv.imread(str(path), 0), (300, 413), interpolation=cv.INTER_AREA)
+    return cv.resize(read_image(path, 0), (300, 413), interpolation=cv.INTER_AREA)
 
 
 def patch_support(image, ref):

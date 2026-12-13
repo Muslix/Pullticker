@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:," />
-  <title>Pullticker · Videotab</title>
+  <title data-en="Pullticker · Video tab">Pullticker · Videotab</title>
   <style>
     body {
       margin: 0;
@@ -33,27 +33,36 @@
   </style>
   <iframe
     title="Videoplayer"
+    data-en-title="Video player"
     allow="fullscreen; encrypted-media; picture-in-picture"
     referrerpolicy="strict-origin-when-cross-origin"
     allowfullscreen
   ></iframe>
   <footer>
-    <span id="hint">Zurück bei Pullticker diesen Tab freigeben.</span>
-    <a id="direct" hidden rel="noopener noreferrer">Beim Anbieter öffnen ↗</a>
+    <span data-en="Return to Pullticker and share this tab." id="hint"
+      >Zurück bei Pullticker diesen Tab freigeben.</span
+    >
+    <a data-en="Open on provider site ↗" id="direct" hidden rel="noopener noreferrer"
+      >Beim Anbieter öffnen ↗</a
+    >
   </footer>
+  <script src="/i18n.js"></script>
   <script src="/links.js"></script>
   <script>
     try {
       const target = videoTarget(decodeURIComponent(location.hash.slice(1)), location.hostname)
       history.replaceState(null, '', location.pathname)
-      document.title = target.platform + ' · Videotab für Pullticker'
+      document.title =
+        target.platform + translate(' · Videotab für Pullticker', ' · Video tab for Pullticker')
       const link = document.querySelector('#direct')
       link.href = target.original
       link.hidden = false
       document.querySelector('iframe').src = target.embed
     } catch {
-      document.querySelector('#hint').textContent =
-        'Kein gültiger Videolink. Bitte gehe zurück zu Pullticker.'
+      document.querySelector('#hint').textContent = translate(
+        'Kein gültiger Videolink. Bitte gehe zurück zu Pullticker.',
+        'Invalid video link. Return to Pullticker.',
+      )
     }
   </script>
 </html>

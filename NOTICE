@@ -51,3 +51,8 @@ Card data and image references — https://tcgdex.dev/
 Market guide — https://www.cardmarket.com/
 Optional data — https://www.pkmnprices.com/ and https://poketrace.com/
 Dependencies are installed separately and retain their own licenses.
+
+Optional video tests use official YouTube and Twitch embedded players.
+The browser contacts the provider only when you open a video. You choose
+which tab to share and can stop sharing at any time. In same-tab mode,
+only the player area is analysed. Use only material you may access and share.
