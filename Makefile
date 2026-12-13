@@ -7,12 +7,12 @@ PYTHON=.venv/bin/python
 .PHONY: test check run browser
 test:
 	$(PYTHON) -m unittest discover
-	node test-opening.cjs
+	node tests/test-opening.cjs
 check: test
-	node --check player.js
-	node --check opening.js
-	$(PYTHON) source_archive.py --check
+	node --check web/player.js
+	node --check web/opening.js
+	$(PYTHON) -m pullticker.source_archive --check
 run:
 	./start.sh
 browser:
-	node test-player.cjs
+	node tests/test-player.cjs

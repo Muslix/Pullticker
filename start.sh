@@ -5,4 +5,4 @@ set -eu
 cd "$(dirname "$0")"
 export OPENBLAS_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE
 export PULLTICKER_PORT="${PULLTICKER_PORT:-8767}"
-exec .venv/bin/python -u server.py
+exec .venv/bin/python -u -m pullticker.server

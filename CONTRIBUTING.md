@@ -1,6 +1,6 @@
 # Beiträge zu Pullticker
 
-Bitte sende ausschließlich eigene Beiträge oder Material, für das du die unten genannten Rechte erteilen darfst. Keine Aufnahmen, Kartenbilder, Datenexporte, API-Schlüssel oder Sitzungsdaten einchecken. Starte vor dem Einreichen `./setup.sh --test` und `make check`.
+Bitte sende ausschließlich eigene Beiträge oder Material, für das du die unten genannten Rechte erteilen darfst. Keine Aufnahmen, Kartenbilder, Datenexporte, API-Schlüssel oder Sitzungsdaten einchecken. Teste vor dem Einreichen mit `.\setup.cmd --test` oder `./setup.sh --test`. Aktualisiere bei neuen Dateien auch `scripts/source-files.txt`.
 
 Muslix bietet Pullticker unter der AGPL und gesonderten kommerziellen Bedingungen an. Das Urheberrecht an deinem Beitrag bleibt bei dir. Bitte gib die folgende Zustimmung im Pull Request ausdrücklich ab. Beiträge ohne Zustimmung werden nicht übernommen.
 
@@ -8,7 +8,7 @@ Muslix bietet Pullticker unter der AGPL und gesonderten kommerziellen Bedingunge
 
 # Contributions
 
-Only submit material you are entitled to license. Exclude recordings, card images, exports, credentials and session data. Run `./setup.sh --test` and `make check` first.
+Only submit material you are entitled to license. Exclude recordings, card images, exports, credentials and session data. Run `.\setup.cmd --test` or `./setup.sh --test` first. Add new source files to `scripts/source-files.txt`.
 
 You retain copyright. Muslix offers both AGPL and commercial licenses. Include the following statement in the pull request. Contributions without explicit consent will not be merged.
 

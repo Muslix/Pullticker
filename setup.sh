@@ -13,26 +13,7 @@ if [ "$(uname -s)" != Linux ]; then
 fi
 if command -v uv >/dev/null 2>&1; then
     if [ ! -x .venv/bin/python ]; then uv venv --python 3.13 .venv; fi
-    uv pip install --python .venv/bin/python -r requirements.txt -r inventory/requirements.txt
 else
     if [ ! -x .venv/bin/python ]; then python3.13 -m venv .venv; fi
-    .venv/bin/python -m pip install -r requirements.txt -r inventory/requirements.txt
 fi
-export OPENBLAS_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE
-if [ "${1:-}" = --test ]; then
-    .venv/bin/python -m unittest discover
-    node test-opening.cjs
-    exit
-fi
-.venv/bin/python sync.py
-if [ "${1:-}" = --full ]; then
-    (cd inventory && ../.venv/bin/python fetch.py)
-    .venv/bin/python inventory/build.py
-    .venv/bin/python library.py
-    .venv/bin/python details.py
-    .venv/bin/python prepare.py
-    .venv/bin/python build_index.py
-    .venv/bin/python printcheck.py
-    .venv/bin/python inventory/build.py
-fi
-echo "Ready. Run ./start.sh"
+exec .venv/bin/python -m scripts.bootstrap "$@"

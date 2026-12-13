@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Muslix. See NOTICE for section 7 terms and NVIDIA permission.
+"""Read one OBS source via obs-websocket 5 and forward JPEGs to Pullticker."""
+
+import argparse
+import base64
+import getpass
+import hashlib
+import json
+import os
+import statistics
+import sys
+import time
+from urllib.parse import quote
+
+import requests
+from websockets.exceptions import WebSocketException
+from websockets.sync.client import connect
+
+from pullticker.sessions import NAME
+from pullticker.sources import bounds
+
+
+def digest(value):
+    return base64.b64encode(hashlib.sha256(value.encode()).digest()).decode()
+
+
+def identify(socket, password):
+    hello = json.loads(socket.recv(timeout=5))
+    if hello["op"] != 0:
+        raise ValueError("Keine OBS-Begrüßung")
+    data = {"rpcVersion": 1, "eventSubscriptions": 0}
+    auth = hello["d"].get("authentication")
+    if auth:
+        if not password:
+            raise ValueError("OBS-WebSocket-Passwort fehlt")
+        secret = digest(password + auth["salt"])
+        data["authentication"] = digest(secret + auth["challenge"])
+    socket.send(json.dumps(dict(op=1, d=data)))
+    if json.loads(socket.recv(timeout=5))["op"] != 2:
+        raise ValueError("OBS-Anmeldung fehlgeschlagen")
+
+
+def request(socket, kind, **params):
+    key = str(time.monotonic_ns())
+    data = dict(requestType=kind, requestId=key, requestData=params)
+    socket.send(json.dumps(dict(op=6, d=data)))
+    message = json.loads(socket.recv(timeout=5))
+    result = message["d"]
+    if message["op"] != 7 or result["requestId"] != key:
+        raise ValueError("Unerwartete Antwort von OBS")
+    status = result["requestStatus"]
+    if not status["result"]:
+        raise ValueError(status.get("comment") or f"OBS-Fehler {status['code']}")
+    return result.get("responseData", {})
+
+
+def screenshot(socket, source, width):
+    data = request(
+        socket,
+        "GetSourceScreenshot",
+        sourceName=source,
+        imageFormat="jpg",
+        imageWidth=width,
+        imageCompressionQuality=92,
+    )
+    header, _, encoded = data["imageData"].partition(",")
+    if header not in ("data:image/jpg;base64", "data:image/jpeg;base64"):
+        raise ValueError("OBS liefert kein JPEG")
+    return base64.b64decode(encoded, validate=True)
+
+
+def forward(session, url, player, crop, stamp, jpeg):
+    headers = {
+        "Content-Type": "image/jpeg",
+        "X-Player": player,
+        "X-Crop": crop,
+        "X-Video-Time": str(stamp),
+    }
+    response = session.post(url + "/frame", data=jpeg, headers=headers, timeout=(2, 5))
+    response.raise_for_status()
+    return response.json()
+
+
+def report(times, elapsed):
+    columns = []
+    for label, series in zip(("OBS", "Pullticker", "Gesamt"), zip(*times)):
+        ordered = sorted(series)
+        p95 = ordered[(95 * len(ordered) - 1) // 100]
+        columns.append(f"{label} {statistics.median(series):.1f}/{p95:.1f} ms")
+    print(
+        f"{len(times)} Bilder · {len(times) / elapsed:.1f} fps · Median/P95 · "
+        + " · ".join(columns),
+        flush=True,
+    )
+
+
+def stream(socket, session, args):
+    times = []
+    last = None
+    start = time.monotonic()
+    count = 0
+    while True:
+        t = time.monotonic()
+        stamp = time.time()
+        jpeg = screenshot(socket, args.source, args.width)
+        ready = time.monotonic()
+        result = forward(session, args.url, args.player, args.crop, stamp, jpeg)
+        done = time.monotonic()
+        times.append(tuple(1000 * d for d in (ready - t, done - ready, done - t)))
+        count += 1
+        state = result["state"]
+        if state["active"] != last:
+            last = state["active"]
+            if last:
+                print(
+                    f"{last} · {state['display']['name']} · {state['balance']['count']} gezählt",
+                    flush=True,
+                )
+        if count == args.frames:
+            report(times, done - start)
+            return
+        if not args.frames and done - start >= 30:
+            report(times, done - start)
+            times.clear()
+            start = done
+        # At most one frame in flight. Never catch up with queued screenshots.
+        time.sleep(max(0, t + 1 / args.fps - time.monotonic()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--source", help="Name der OBS-Kartenkamera oder Medienquelle")
+    source.add_argument("--list", action="store_true", help="Namen der OBS-Quellen auflisten")
+    parser.add_argument("--obs-host", default="127.0.0.1")
+    parser.add_argument("--obs-port", type=int, default=4455)
+    parser.add_argument("--player", default="obs")
+    parser.add_argument(
+        "--crop", default="full", help="Profil aus sources.json oder JSON mit x, y, width, height"
+    )
+    parser.add_argument("--width", type=int, default=1280)
+    parser.add_argument("--fps", type=float, default=10)
+    parser.add_argument(
+        "--frames", type=int, default=0, help="Nach N Bildern mit Messwerten beenden"
+    )
+    args = parser.parse_args()
+    args.url = "http://127.0.0.1:" + os.getenv("PULLTICKER_PORT", "8767")
+    if (
+        not NAME.fullmatch(args.player)
+        or not 1 <= args.fps <= 30
+        or not 320 <= args.width <= 3840
+        or args.frames < 0
+    ):
+        parser.error("Sitzungsname, Bildrate, Breite oder Bildanzahl ungültig")
+    try:
+        if args.crop.startswith("{"):
+            area = json.loads(args.crop)
+            bounds(area)
+            args.crop = json.dumps(area, separators=(",", ":"))
+        else:
+            bounds(args.crop)
+    except (ValueError, KeyError, TypeError):
+        parser.error("Ungültiger Bildausschnitt")
+    password = os.getenv("OBS_WEBSOCKET_PASSWORD")
+    if password is None and sys.stdin.isatty():
+        password = getpass.getpass("OBS-WebSocket-Passwort: ")
+    ws_url = f"ws://{args.obs_host}:{args.obs_port}"
+    if not args.list:
+        print(f"Overlay {args.url}/overlay?player={quote(args.player)}", flush=True)
+    with requests.Session() as session:
+        session.trust_env = False
+        while True:
+            try:
+                with connect(
+                    ws_url,
+                    proxy=None,
+                    compression=None,
+                    max_size=16_000_000,
+                    open_timeout=5,
+                    close_timeout=2,
+                ) as socket:
+                    identify(socket, password)
+                    if args.list:
+                        for item in request(socket, "GetInputList")["inputs"]:
+                            print(item["inputName"])
+                        return
+                    stream(socket, session, args)
+                    return
+            except (OSError, WebSocketException) as error:
+                if (
+                    args.frames
+                    or args.list
+                    or getattr(getattr(error, "rcvd", None), "code", None) == 4009
+                ):
+                    raise
+                print(f"Verbindung unterbrochen ({error}). Neuer Versuch in 3 s.", file=sys.stderr)
+                time.sleep(3)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
+    except (OSError, WebSocketException, ValueError, KeyError) as error:
+        sys.exit(f"OBS-Brücke: {error}")

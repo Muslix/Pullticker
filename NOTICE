@@ -35,7 +35,7 @@ Source availability
 The local About section links to /source.zip. If you modify the program and
 let users interact with it remotely over a network, offer those users the
 Corresponding Source of your running version as required by section 13.
-Update SOURCE_FILES when adding or changing files needed to build or run it.
+Update scripts/source-files.txt when adding or changing files needed to build or run it.
 
 Third-party material
 

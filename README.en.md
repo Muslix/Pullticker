@@ -6,21 +6,36 @@ Pullticker recognizes Pokémon trading cards in an OBS source or a recording. Th
 
 ![Pullticker OBS browser source with a fictional card](docs/overlay.png)
 
-## Linux and WSL2 quick start
+## Quick start
 
-Use x86-64 Linux or WSL2 with [uv](https://docs.astral.sh/uv/) or Python 3.13 with venv and pip. Native Windows is not supported. In the extracted project directory, run the following commands.
+Use Windows x64, x86-64 Linux or WSL2. Install [uv](https://docs.astral.sh/uv/) or Python 3.13 with venv and pip. On Windows the Python option requires the `py` launcher. Extract the archive and open a terminal in the project directory.
+
+**Windows · PowerShell**
+
+```powershell
+.\setup.cmd
+.\start.cmd
+```
+
+**Linux and WSL2**
 
 ```sh
 ./setup.sh
 ./start.sh
 ```
 
-Setup creates a virtual environment and downloads English references for 151 and Burning Shadows from [TCGdex](https://tcgdex.dev/). Run setup again to resume an interrupted installation. On subsequent starts run just `./start.sh`. The service listens on the loopback interface on port 8767 and supports CPU recognition.
+Setup creates a virtual environment and downloads English references for 151 and Burning Shadows from [TCGdex](https://tcgdex.dev/). Run setup again to resume an interrupted installation. On subsequent starts run just the start command. The service listens on the loopback interface on port 8767.
 
 - [Overlay demo](http://127.0.0.1:8767/overlay?demo=1) previews the layout.
 - [Local test](http://127.0.0.1:8767/) opens your recording in the browser. Adjust the crop around one large, clearly visible card. A roughly square region works best.
 - [YouTube and Twitch test](http://127.0.0.1:8767/?links) opens the official player in a separate tab. Use authorized content only. Start playback, return to Pullticker, click “Tab freigeben” and choose the video tab in a browser that reports tab capture, such as desktop Chrome. If embedding is unavailable, use “Beim Anbieter öffnen” where playback is permitted. Some protected content cannot be captured. Only the selected tab is analyzed, without audio. No recording is saved. The provider receives requests from your browser. The URL is carried in the fragment and is not submitted to the local server. “Freigabe beenden” ends sharing. The test has its own `links` ledger. Reset it before a new opening.
 - [OBS controls](http://127.0.0.1:8767/?obs) allow edits, costs and manual corrections. The test player can stay closed while OBS runs.
+
+## GPU and CPU
+
+Setup installs optional CUDA support when it detects an NVIDIA GPU. Pullticker prefers GPU search for all inputs and both catalogue sizes. It tests the search on startup. Linux and WSL2 can also run feature extraction on CV-CUDA. Native Windows uses OpenCV on the CPU for that step. If a GPU step fails, it retries on the CPU. Restart to probe the GPU again.
+
+[Compute status](http://127.0.0.1:8767/compute.json) reports feature extraction (`features`) and card search (`search`) separately. To use only the CPU, set `$env:PULLTICKER_GPU="0"` in PowerShell or `export PULLTICKER_GPU=0` in the shell before setup and startup.
 
 ## Connect OBS
 
@@ -28,9 +43,18 @@ Setup creates a virtual environment and downloads English references for 151 and
 2. In a second terminal list inputs and supply the correct name. The password prompt hides input. Set `OBS_WEBSOCKET_PASSWORD` for unattended use.
 3. Place a browser source above the video. Set its URL to `http://127.0.0.1:8767/overlay` and use a size such as 1280 × 720. Use an OBS package with obs-browser support.
 
+**Windows · PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --list
+.\.venv\Scripts\python.exe -X utf8 -m pullticker.obs_bridge --source "Card Camera" --crop full
+```
+
+**Linux / WSL2**
+
 ```sh
-.venv/bin/python obs_bridge.py --list
-.venv/bin/python obs_bridge.py --source "Card Camera" --crop full
+.venv/bin/python -m pullticker.obs_bridge --list
+.venv/bin/python -m pullticker.obs_bridge --source "Card Camera" --crop full
 ```
 
 Use fractions for a custom crop, for example `--crop '{"x":0.2,"y":0,"width":0.58,"height":1}'`. The bridge defaults to 10 frames per second and OBS port 4455. Use `--obs-host` if WSL networking requires a different address. Keep the WebSocket on a trusted network. Add `--player measurement --frames 150` to measure the time between requesting a screenshot and receiving a server response. Confirmation across frames and rendering add latency.
@@ -39,31 +63,51 @@ The default session is `obs`. Use matching names such as `--player friday`, `/?o
 
 ## Market data
 
-Images are analyzed locally. Card names, sets and numbers or product IDs are sent to data providers for price queries. Pullticker stores the results in `.cache/market.json`. A successful lookup is due again after seven days. The last known sale per card, variant and grade is retained until a newer sale is available. The balance uses ungraded Cardmarket trends in euros. Individual sales in their original currency and PSA population counts are separate.
+Images are analyzed locally. Card names, sets and numbers or product IDs are sent to data providers for price queries. Pullticker stores the results in `data/.cache/market.json`. A successful lookup is due again after seven days. The last known sale per card, variant and grade is retained until a newer sale is available. The balance uses ungraded Cardmarket trends in euros. Individual sales in their original currency and PSA population counts are separate.
 
 - [Prices by PokeInvest](https://www.pokeinvest.io/) · The [MCP endpoint](https://www.pokeinvest.io/pokemon-card-mcp-server) allows 300 calls per address per day without a key. 60 are reserved for confirmed hits. Background queries run at most once every six minutes. Hits wait at least seven seconds after the preceding query. Pending work and quota usage survive restarts. The importer accepts only matching English products.
 - Large collections cannot be completely refreshed every week within the free quota. Provider updates can also lag. [Status](http://127.0.0.1:8767/market.json) · [All variants](http://127.0.0.1:8767/prices.csv) · [Hits](http://127.0.0.1:8767/hits.csv). Use exports privately and respect provider terms and attribution.
-- [Cardmarket](https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json) supplies a combined price guide. Start with `PULLTICKER_REFRESH=0 ./start.sh` to disable automatic market requests. Setup downloads references separately.
+- [Cardmarket](https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json) supplies a combined price guide. Start with `PULLTICKER_REFRESH=0 ./start.sh` (PowerShell before starting `$env:PULLTICKER_REFRESH="0"`) to disable automatic market requests. Setup downloads references separately.
 - Configure `PULLTICKER_DAILY_LIMIT` and `PULLTICKER_HIT_RESERVE` to adjust the budget. `PULLTICKER_PRICE_TRANSPORT=rest` selects [REST](https://www.pokeinvest.io/data-api), which supports up to 50 daily calls without a key. Setting `POKEINVEST_API_KEY` defaults to REST. Account for the monthly quota when configuring the daily limit.
 - `POKEINVEST_BULK_KEY` selects the paid [CSV streams](https://www.pokeinvest.io/bulk-data) in place of individual requests. For optional German sales and populations, [PkmnPrices](https://www.pkmnprices.com/docs/data-coverage) requires both `PKMNPRICES_API_KEY` and `PULLTICKER_PKMN_LANGUAGES=DE`. This may consume many paid credits. The paid integrations were tested with fixtures. Supply secrets only through environment variables.
 
 ## Storage and calibration
 
-Pulls, corrections and purchase data are stored in `sessions/openings.sqlite3`. Stop the service and copy the entire `sessions/` directory for a backup. “Neu starten” clears the current pulls after confirmation and preserves costs. Missing catalog entries are retained. Pack counting is approximate and can miss duplicates or several hits in one pack. Use the controls to correct entries.
+New installations keep generated files in `data/`. Existing installations keep their original directories at the project root, so omit the `data/` prefix for those paths. To use another directory set `PULLTICKER_DATA` to the same location before setup and startup.
+
+Pulls, corrections and purchase data are stored in `data/sessions/openings.sqlite3`. Stop the service and copy the entire `data/sessions/` directory for a backup. “Neu starten” clears the current pulls after confirmation and preserves costs. Missing catalog entries are retained. Pack counting is approximate and can miss duplicates or several hits in one pack. Use the controls to correct entries.
 
 Automatic MEW foil decisions for English 151 cards require local calibration. Provide four high-contrast close-ups of the MEW stamp from your own images, cropped to approximately 32:13, alternating normal and reverse. Restart the service after calibration.
 
-```sh
-.venv/bin/python calibrate.py normal1.png reverse1.png normal2.png reverse2.png
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m scripts.calibrate normal1.png reverse1.png normal2.png reverse2.png
 ```
 
-The template stays in `calibration/mew.npy`. Burning Shadows uses a separate reflection check. Glare and occlusion may affect foil and centering results. Pullticker does not assign PSA grades.
+```sh
+.venv/bin/python -m scripts.calibrate normal1.png reverse1.png normal2.png reverse2.png
+```
+
+The template stays in `data/calibration/mew.npy`. Burning Shadows uses a separate reflection check. Glare and occlusion may affect foil and centering results. Pullticker does not assign PSA grades.
 
 ## Extensions and tests
 
-`./setup.sh --full` builds an expanded German and English index with many thousands of images. Allow substantial time and storage. Optional GPU search requires that index, the packages in `requirements-gpu.txt` and `bash build_gpu.sh`. The example build targets CUDA 12, g++-13 and sm_89. Adjust the architecture if needed.
+Run `.\setup.cmd --full` or `./setup.sh --full` to build an expanded German and English index with many thousands of images. Allow substantial time and storage.
 
-`./setup.sh --test` installs dependencies and runs Python and JavaScript tests without private data or price queries. Use Node.js 22. `make check` also validates the source archive. `make browser` requires a running server, Chrome and Playwright for Node. The HTTP API accepts a JPEG at `POST /frame` with `X-Player`, `X-Video-Time` in seconds and `X-Crop`. The response contains `card` and `state.balance` with monetary values in cents.
+Run `.\setup.cmd --test` or `./setup.sh --test` to install dependencies and run Python and JavaScript tests without private data or price queries. Use Node.js 22 for JavaScript. `make check` also validates the source archive. `make browser` requires a running server, Chrome and Playwright for Node.
+
+## Project layout
+
+| Directory | Responsibility |
+| --- | --- |
+| `pullticker/` | Server, inputs, OBS bridge, sessions and opening ledger |
+| `pullticker/recognition/` | Card search, tracking, foil and border measurements |
+| `pullticker/cards/` | Catalogue, references and search index |
+| `pullticker/pricing/` | Providers, weekly refresh and exports |
+| `web/` | Overlay, controls and test player |
+| `scripts/` | Setup, calibration and maintenance |
+| `tests/` | Generated fixtures, Python and browser tests |
+
+The HTTP API accepts a JPEG at `POST /frame` with `X-Player`, `X-Video-Time` in seconds and `X-Crop`. The response contains `card` and `state.balance` with monetary values in cents.
 
 ## License
 

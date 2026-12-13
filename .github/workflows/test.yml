@@ -6,7 +6,10 @@ permissions:
   contents: read
 jobs:
   offline-tests:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,6 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: ./setup.sh --test
-      - run: node --check player.js && node --check opening.js
-      - run: .venv/bin/python source_archive.py --check
+      - if: runner.os == 'Windows'
+        run: .\setup.cmd --test
+      - if: runner.os == 'Linux'
+        run: ./setup.sh --test
+      - run: node --check web/player.js && node --check web/opening.js
+      - run: python -X utf8 -m pullticker.source_archive --check

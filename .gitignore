@@ -3,7 +3,7 @@ __pycache__/
 *.mp4
 *.part
 *.log
-data/
+/data/
 en/
 de.json
 ja.json
@@ -32,3 +32,5 @@ release/
 sales.json
 ranks.json
 *.bin
+/sm3/
+/inventory/
